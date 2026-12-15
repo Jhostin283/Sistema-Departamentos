@@ -109,4 +109,28 @@ describe('Verificación de Mitigaciones de Seguridad (PR 2 — Estado Endurecido
     expect(updated.body.data.price_usd).toBe(355000);
     expect(updated.body.data.status).toBe('reservado');
   });
+
+  it('[MITIGADO-10] A07: POST /api/auth/login emite JWT HS256 y rechaza tokens manipulados', async () => {
+    const badLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ username: 'admin', password: 'wrong-password' });
+    expect(badLogin.status).toBe(401);
+
+    const loginRes = await request(app)
+      .post('/api/auth/login')
+      .send({ username: 'admin', password: 'InmoGeo2026!' });
+    expect(loginRes.status).toBe(200);
+    const token = loginRes.body.data.token as string;
+    expect(token.split('.').length).toBe(3);
+
+    const withJwt = await request(app)
+      .get('/api/inquiries')
+      .set('Authorization', `Bearer ${token}`);
+    expect(withJwt.status).toBe(200);
+
+    const tampered = await request(app)
+      .get('/api/inquiries')
+      .set('Authorization', `Bearer ${token}tampered`);
+    expect(tampered.status).toBe(401);
+  });
 });

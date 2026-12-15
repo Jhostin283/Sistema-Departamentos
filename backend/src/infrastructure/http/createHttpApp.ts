@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { DomainError } from '../../domain/errors/DomainError.js';
+import { signJwt, verifyJwt } from './jwt.js';
 import {
   CreateInquiryUseCase,
   GetBuildingDetailUseCase,
@@ -33,6 +34,11 @@ const apartmentQuerySchema = z.object({
   bedrooms: z.coerce.number().int().min(0).max(20).optional(),
   status: z.enum(['disponible', 'reservado', 'vendido']).optional(),
   search: z.string().trim().min(1).max(80).optional(),
+});
+
+const loginBodySchema = z.object({
+  username: z.string().trim().min(3).max(60),
+  password: z.string().min(6).max(120),
 });
 
 const updateApartmentBodySchema = z
@@ -71,6 +77,21 @@ function safeCompareKeys(expected: string, provided: string): boolean {
   const b = Buffer.from(provided, 'utf8');
   if (a.length !== b.length) return false;
   return crypto.timingSafeEqual(a, b);
+}
+
+function isAuthorizedAdmin(req: Request): boolean {
+  const jwtSecret = process.env.JWT_SECRET || 'inmogeo-jwt-secret-2026';
+  const authHeader = req.header('Authorization') || '';
+  if (authHeader.startsWith('Bearer ')) {
+    const token = authHeader.slice(7).trim();
+    if (verifyJwt(token, jwtSecret)) {
+      return true;
+    }
+  }
+
+  const adminKey = process.env.ADMIN_API_KEY || 'inmogeo-admin-2026';
+  const providedKey = req.header('X-Admin-Key') || '';
+  return Boolean(providedKey && safeCompareKeys(adminKey, providedKey));
 }
 
 function logSecurityEvent(event: string, req: Request, detail?: string): void {
@@ -153,6 +174,36 @@ export function createHttpApp(deps: HttpAppDependencies) {
     res.json({ status: 'ok', service: 'inmogeo-api', timestamp: new Date().toISOString() });
   });
 
+  app.post('/api/auth/login', inquiryLimiter, (req: Request, res: Response) => {
+    const parsed = loginBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Credenciales con formato inválido' });
+      return;
+    }
+
+    const expectedUser = process.env.ADMIN_USER || 'admin';
+    const expectedPass = process.env.ADMIN_PASSWORD || 'InmoGeo2026!';
+    const jwtSecret = process.env.JWT_SECRET || 'inmogeo-jwt-secret-2026';
+
+    const userOk = safeCompareKeys(expectedUser, parsed.data.username);
+    const passOk = safeCompareKeys(expectedPass, parsed.data.password);
+
+    if (!userOk || !passOk) {
+      logSecurityEvent('FAILED_ADMIN_LOGIN', req);
+      res.status(401).json({ error: 'Credenciales inválidas' });
+      return;
+    }
+
+    const token = signJwt(parsed.data.username, jwtSecret, 3600);
+    res.json({
+      data: {
+        token,
+        tokenType: 'Bearer',
+        expiresIn: 3600,
+      },
+    });
+  });
+
   app.get('/api/buildings', async (req: Request, res: Response, next: NextFunction) => {
     try {
       const parsed = z.object({ district: z.string().trim().min(1).max(80).optional() }).safeParse(req.query);
@@ -204,9 +255,7 @@ export function createHttpApp(deps: HttpAppDependencies) {
 
   app.patch('/api/apartments/:id', async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const adminKey = process.env.ADMIN_API_KEY || 'inmogeo-admin-2026';
-      const providedKey = req.header('X-Admin-Key') || '';
-      if (!providedKey || !safeCompareKeys(adminKey, providedKey)) {
+      if (!isAuthorizedAdmin(req)) {
         logSecurityEvent('UNAUTHORIZED_APARTMENT_UPDATE', req);
         res.status(401).json({ error: 'No autorizado para modificar departamentos' });
         return;
@@ -249,10 +298,7 @@ export function createHttpApp(deps: HttpAppDependencies) {
   app.get('/api/inquiries', async (req: Request, res: Response, next: NextFunction) => {
     try {
       res.setHeader('Cache-Control', 'no-store');
-      const adminKey = process.env.ADMIN_API_KEY || 'inmogeo-admin-2026';
-      const providedKey = req.header('X-Admin-Key') || '';
-
-      if (!providedKey || !safeCompareKeys(adminKey, providedKey)) {
+      if (!isAuthorizedAdmin(req)) {
         logSecurityEvent('UNAUTHORIZED_INQUIRIES_ACCESS', req);
         res.status(401).json({ error: 'No autorizado para consultar datos de compradores' });
         return;
