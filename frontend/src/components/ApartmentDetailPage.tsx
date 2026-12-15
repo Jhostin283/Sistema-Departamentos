@@ -29,9 +29,12 @@ interface ApartmentDetailPageProps {
 
 const GALLERY_PHOTOS = [
   { id: 'living', label: 'Sala & Comedor', src: '/images/apt-living.jpg' },
+  { id: 'balcony', label: 'Balcón y Vista', src: '/images/apt-balcony.jpg' },
   { id: 'bedroom', label: 'Dormitorio Principal', src: '/images/apt-bedroom.jpg' },
   { id: 'kitchen', label: 'Cocina Equipada', src: '/images/apt-kitchen.jpg' },
-  { id: 'exterior', label: 'Fachada y Entorno', src: '/images/building-exterior.jpg' },
+  { id: 'bathroom', label: 'Baño Moderno', src: '/images/apt-bathroom.jpg' },
+  { id: 'study', label: 'Dormitorio / Estudio', src: '/images/apt-study.jpg' },
+  { id: 'condo', label: 'Áreas Comunes', src: '/images/building-condominio.jpg' },
 ];
 
 export function ApartmentDetailPage({

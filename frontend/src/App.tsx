@@ -289,7 +289,10 @@ export default function App() {
           {activeBuilding && (
             <div className="panel building-detail-panel">
               <div className="building-hero-photo">
-                <img src="/images/building-exterior.jpg" alt={activeBuilding.name} />
+                <img
+                  src={activeBuilding.id % 2 === 0 ? '/images/building-condominio.jpg' : '/images/building-exterior.jpg'}
+                  alt={activeBuilding.name}
+                />
                 <div className="building-hero-overlay">
                   <span className="eyebrow-light">Proyecto Seleccionado • {activeBuilding.district}</span>
                   <h2>{activeBuilding.name}</h2>
@@ -321,7 +324,14 @@ export default function App() {
               <div className="apartments-grid">
                 {apartments.map((apt, index) => {
                   const pricePerM2 = Math.round(apt.price_usd / apt.area_total_m2);
-                  const coverPhotos = ['/images/apt-living.jpg', '/images/apt-bedroom.jpg', '/images/apt-kitchen.jpg'];
+                  const coverPhotos = [
+                    '/images/apt-living.jpg',
+                    '/images/apt-balcony.jpg',
+                    '/images/apt-bedroom.jpg',
+                    '/images/apt-kitchen.jpg',
+                    '/images/apt-study.jpg',
+                    '/images/apt-bathroom.jpg',
+                  ];
                   const coverSrc = coverPhotos[index % coverPhotos.length];
                   return (
                     <article key={apt.id} className="apartment-card">
@@ -332,7 +342,7 @@ export default function App() {
                       >
                         <img src={coverSrc} alt={`Depto ${apt.unit_code}`} />
                         <span className={`status-badge status-${apt.status} apt-photo-status`}>{apt.status}</span>
-                        <span className="apt-photo-count">4 fotos • Ver ambientes</span>
+                        <span className="apt-photo-count">7 fotos • Ver ambientes</span>
                       </button>
 
                       <div className="apt-header">
