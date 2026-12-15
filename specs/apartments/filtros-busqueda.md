@@ -19,6 +19,7 @@ Permite filtrar departamentos combinando criterios de ubicación, edificio, pres
 - **Response `400 Bad Request`:** Si `minPrice < 0`, `minPrice > maxPrice`, `status` inválido o tipos incorrectos.
 
 ## 3. Criterios de Aceptación
-- **CA-01 (Filtros combinados):** *Dado* que el usuario filtra `district=Miraflores` y `bedrooms=3`, *cuando* consulta `GET /api/apartments?district=Miraflores&bedrooms=3`, *entonces* todas las unidades devueltas pertenecen a Miraflores y tienen al menos 3 dormitorios.
+- **CA-01 (Filtros combinados):** *Dado* que el usuario filtra `district=Castillo Grande` y `bedrooms=3`, *cuando* consulta `GET /api/apartments?district=Castillo%20Grande&bedrooms=3`, *entonces* todas las unidades devueltas pertenecen a Castillo Grande y tienen al menos 3 dormitorios.
 - **CA-02 (Búsqueda por texto):** *Dado* un término en `search` (ej. `702`), *cuando* se ejecuta la búsqueda, *entonces* devuelve las unidades cuyo código, edificio o distrito coincidan usando consulta SQL parametrizada (`LIKE ?`).
 - **CA-03 (Rango de precios inválido):** *Dado* `minPrice=-5000` o `minPrice > maxPrice`, *cuando* se consulta `/api/apartments`, *entonces* la API rechaza la petición con `400 Bad Request`.
+- **CA-04 (Estado por defecto en UI):** *Dado* el ingreso inicial al portal, *cuando* se cargan los departamentos, *entonces* el filtro de estado inicia en `disponible` para mostrar únicamente unidades disponibles para visita o reserva.

@@ -13,3 +13,4 @@
 | CP-09 | `security` | Protección PII con `X-Admin-Key` y enmascaramiento | `GET /api/inquiries` | `401` sin clave; `200` con email enmascarado |
 | CP-10 | `security` | Bloqueo de reserva en unidad `vendido` | `POST /api/inquiries` (`apartmentId: 4`) | `409 Conflict` |
 | CP-11 | `security` | Cabeceras de Rate Limiting activas | `GET /api/buildings` | `RateLimit-Limit` y `RateLimit-Remaining` definidos |
+| CP-12 | `inquiries` | Reserva temporal por días actualiza unidad a `reservado` | `POST /api/inquiries` (`requestType: reserva_temporal`) | `201 Created` y estado de unidad pasa a `reservado` |

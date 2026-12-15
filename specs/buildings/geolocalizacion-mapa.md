@@ -5,7 +5,7 @@
 - **Endpoint:** `GET /api/buildings`
 
 ## 1. Descripción
-Expone el catálogo georreferenciado de edificios en venta con sus coordenadas (`latitude`, `longitude`), dirección, distrito y métricas agregadas de disponibilidad y precio. El frontend (`BuildingMap.tsx`) renderiza un mapa interactivo con Leaflet + OpenStreetMap.
+Expone el catálogo georreferenciado de edificios en venta en **Tingo María y zonas cercanas (Huánuco, Perú)** (`Rupa-Rupa`, `Castillo Grande`, `Mariano Dámaso Beraún - Las Palmas`) con sus coordenadas reales (`latitude`, `longitude`), dirección, distrito y métricas agregadas de disponibilidad y precio en **Soles (`S/`)**. El frontend (`BuildingMap.tsx` y `ApartmentDetailPage.tsx`) renderiza mapas interactivos con Leaflet + OpenStreetMap.
 
 ## 2. Contrato Técnico
 - **Request:** `GET /api/buildings?district=<opcional>`

@@ -12,3 +12,9 @@
 - **Mitigaciones OWASP:** Integración de `helmet`, CORS por lista blanca, validación estricta con `zod`, `express-rate-limit`, protección PII con `X-Admin-Key`, límite `16kb` y manejo centralizado de errores.
 - **Harness:** Creación de `harness/` (`WORKFLOW.md`, `features.json`, `TRACEABILITY.md`, `init.py`, `check.py`, `check_coverage.py`), `pruebas/BANCO-DE-PRUEBAS.md`, `skills/` y `.claude/agents/`.
 - **Pruebas ejecutadas:** `vitest run` (12/12 aprobadas) y `tsc -b && vite build` sin errores.
+
+## 2026-12-15 — Sesión 3: Tingo María, Soles (S/), Galería de Ambientes y Vista Dedicada Responsive
+- **Datos reales:** 4 proyectos en Tingo María y zonas cercanas (`Rupa-Rupa`, `Castillo Grande`, `Mariano Dámaso Beraún - Las Palmas`) con 24 departamentos en Soles (`S/`).
+- **UX y Diseño:** Navbar con logo SVG, filtro inicial en `disponible`, calle visible en cada tarjeta, galería de 8 fotos en `frontend/public/images/`, vista dedicada `#/departamento/:id` (`ApartmentDetailPage.tsx`) con mapa rectangular ampliado (`zoom={17}`) y enlaces directos (`tel:`, `wa.me`, `mailto:`).
+- **Reserva por día:** Soporte en `CreateInquiryUseCase` para `visita` por día/horario y `reserva_temporal` por días (actualizando el estado de la unidad a `reservado`).
+- **Pruebas ejecutadas:** `vitest run` (**13/13 aprobadas**), `tsc` y `vite build` exitosos, y `python harness/check.py` validado.
