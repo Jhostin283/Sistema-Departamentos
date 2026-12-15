@@ -56,6 +56,7 @@ jobs:
   cd:
     name: CD — Build & Push AWS ECR + Deploy Kubernetes (EKS)
     needs: ci
+    timeout-minutes: 10
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/developer'))
     runs-on: ubuntu-latest
 
@@ -120,7 +121,7 @@ jobs:
           kubectl apply -f k8s/backend.yaml
           kubectl apply -f k8s/frontend.yaml
 
-          kubectl rollout status deployment/inmogeo-db -n inmogeo --timeout=180s
-          kubectl rollout status deployment/inmogeo-backend -n inmogeo --timeout=180s
-          kubectl rollout status deployment/inmogeo-frontend -n inmogeo --timeout=180s
-          kubectl get svc -n inmogeo
+          kubectl rollout status deployment/inmogeo-db -n inmogeo --timeout=90s
+          kubectl rollout status deployment/inmogeo-backend -n inmogeo --timeout=90s
+          kubectl rollout status deployment/inmogeo-frontend -n inmogeo --timeout=90s
+          kubectl get pods,svc -n inmogeo

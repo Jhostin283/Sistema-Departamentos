@@ -28,3 +28,11 @@ En tu repositorio de GitHub: **Settings → Secrets and variables → Actions �
 | `JWT_SECRET` | Secreto HMAC-SHA256 para firmar tokens JWT |
 
 *(Variables opcionales en **Variables → Actions**: `AWS_REGION` por defecto `us-east-1`, `ECR_BACKEND_REPO` por defecto `inmogeo-backend`, `ECR_FRONTEND_REPO` por defecto `inmogeo-frontend`).*
+
+---
+
+## Recomendación de Instancias en AWS (Evitar bloqueos de 20 min)
+| Opción en AWS | Tipo de Instancia | Mínimo RAM / vCPU | Notas |
+|---|---|---|---|
+| **Amazon EKS** | `t3.small` (o `t3.medium`) | 2 vCPU / 2–4 GB RAM | `t2.micro`/`t3.micro` suele quedarse sin IPs ENI ni RAM para pods de EKS (`Pending`). |
+| **EC2 Free Tier + k3s** | `t2.micro` o `t3.micro` | 1 vCPU / 1 GB RAM | Ideal para Free Tier estricto: `k3s` consume menos RAM y soporta nuestros manifiestos con `replicas: 1` y `resources` acotados. |
