@@ -1261,8 +1261,9 @@ body {
   gap: 0.55rem;
 }
 
-.map-wrapper-sm {
-  height: 240px;
+.map-wrapper-rect {
+  height: 340px;
+  width: 100%;
 }
 
 .map-ext-link {
