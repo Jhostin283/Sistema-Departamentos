@@ -17,7 +17,7 @@ describe('Pruebas funcionales — API InmoGeo (Criterios de Aceptación)', () =>
     expect(res.body.status).toBe('ok');
   });
 
-  it('[FEAT-01] GET /api/buildings devuelve edificios con coordenadas y métricas', async () => {
+  it('[CP-01] GET /api/buildings devuelve edificios con coordenadas y métricas', async () => {
     const res = await request(app).get('/api/buildings');
     expect(res.status).toBe(200);
     expect(res.body.data.length).toBeGreaterThanOrEqual(4);
@@ -30,7 +30,7 @@ describe('Pruebas funcionales — API InmoGeo (Criterios de Aceptación)', () =>
     expect(filtered.body.data.every((b: { district: string }) => b.district === 'Castillo Grande')).toBe(true);
   });
 
-  it('[FEAT-02] GET /api/buildings/:id devuelve edificio, departamentos ordenados y 404 si no existe', async () => {
+  it('[CP-02] GET /api/buildings/:id devuelve edificio, departamentos ordenados y 404 si no existe', async () => {
     const res = await request(app).get('/api/buildings/1');
     expect(res.status).toBe(200);
     expect(res.body.data.name).toContain('Alameda');
@@ -41,13 +41,16 @@ describe('Pruebas funcionales — API InmoGeo (Criterios de Aceptación)', () =>
     expect(notFound.status).toBe(404);
   });
 
-  it('[FEAT-04] GET /api/apartments filtra por distrito, dormitorios, texto y valida rangos', async () => {
-    const res = await request(app).get('/api/apartments?district=Castillo%20Grande&bedrooms=3');
+  it('[CP-03] GET /api/apartments filtra por distrito, edificio, precio, estado, dormitorios y texto', async () => {
+    const res = await request(app).get(
+      '/api/apartments?buildingId=2&district=Castillo%20Grande&minPrice=200000&maxPrice=600000&bedrooms=3&status=disponible'
+    );
     expect(res.status).toBe(200);
     expect(res.body.data.length).toBeGreaterThan(0);
     for (const apt of res.body.data) {
       expect(apt.building_district).toBe('Castillo Grande');
       expect(apt.bedrooms).toBeGreaterThanOrEqual(3);
+      expect(apt.status).toBe('disponible');
     }
 
     const searchRes = await request(app).get('/api/apartments?search=702');
@@ -58,7 +61,7 @@ describe('Pruebas funcionales — API InmoGeo (Criterios de Aceptación)', () =>
     expect(badRange.status).toBe(400);
   });
 
-  it('[FEAT-05] POST /api/inquiries registra solicitud válida y devuelve 404 si departamento no existe', async () => {
+  it('[CP-04] POST /api/inquiries registra solicitud válida y devuelve 404 si departamento no existe', async () => {
     const res = await request(app).post('/api/inquiries').send({
       apartmentId: 1,
       buyerName: 'Lucía Paredes',
@@ -79,7 +82,7 @@ describe('Pruebas funcionales — API InmoGeo (Criterios de Aceptación)', () =>
     expect(missingApt.status).toBe(404);
   });
 
-  it('[FEAT-05] POST /api/inquiries permite reserva temporal por días y actualiza estado a reservado', async () => {
+  it('[CP-12] POST /api/inquiries permite reserva temporal por días y actualiza estado a reservado', async () => {
     const res = await request(app).post('/api/inquiries').send({
       apartmentId: 2,
       buyerName: 'Andrea Torres',

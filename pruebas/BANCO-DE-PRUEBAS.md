@@ -14,3 +14,11 @@
 | CP-10 | `security` | Bloqueo de reserva en unidad `vendido` | `POST /api/inquiries` (`apartmentId: 4`) | `409 Conflict` |
 | CP-11 | `security` | Cabeceras de Rate Limiting activas | `GET /api/buildings` | `RateLimit-Limit` y `RateLimit-Remaining` definidos |
 | CP-12 | `inquiries` | Reserva temporal por días actualiza unidad a `reservado` | `POST /api/inquiries` (`requestType: reserva_temporal`) | `201 Created` y estado de unidad pasa a `reservado` |
+| CP-U01 | `domain` | `ApartmentPolicy` bloquea solicitud en unidad `vendido` | `unit-domain-usecases.test.ts` | Lanza `ConflictError` |
+| CP-U02 | `domain` | `ApartmentPolicy` bloquea `reserva_temporal` en unidad `reservado` | `unit-domain-usecases.test.ts` | Lanza `ConflictError`, permite `visita` |
+| CP-U03 | `domain` | `maskBuyerEmail` enmascara correo PII | `unit-domain-usecases.test.ts` | `ca***@ejemplo.pe` |
+| CP-U04 | `application` | `GetBuildingsUseCase` delega filtro al repositorio | `unit-domain-usecases.test.ts` | Llama `findBuildings` |
+| CP-U05 | `application` | `GetBuildingDetailUseCase` lanza `NotFoundError` si no existe | `unit-domain-usecases.test.ts` | Lanza `NotFoundError` |
+| CP-U06 | `application` | `SearchApartmentsUseCase` delega filtros al repositorio | `unit-domain-usecases.test.ts` | Llama `findApartments` |
+| CP-U07 | `application` | `CreateInquiryUseCase` pasa unidad a `reservado` en reserva temporal | `unit-domain-usecases.test.ts` | Llama `updateApartmentStatus(1, 'reservado')` |
+| CP-U08 | `application` | `ListInquiriesUseCase` enmascara correos PII | `unit-domain-usecases.test.ts` | Devuelve `ca***@ejemplo.pe` |
