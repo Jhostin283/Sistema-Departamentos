@@ -978,3 +978,13 @@ body {
   padding: 0.26rem 0.6rem;
   border-radius: 999px;
 }
+
+.apt-address-line {
+  margin: 0;
+  font-size: 0.79rem;
+  font-weight: 600;
+  color: var(--navy-soft);
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}

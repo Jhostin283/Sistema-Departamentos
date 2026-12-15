@@ -95,15 +95,15 @@ export function ApartmentDetailModal({
         <div className="detail-price-strip">
           <div>
             <span className="label-xs">Precio de venta</span>
-            <div className="detail-price">US$ {apartment.price_usd.toLocaleString('es-PE')}</div>
+            <div className="detail-price">S/ {apartment.price_usd.toLocaleString('es-PE')}</div>
           </div>
           <div>
             <span className="label-xs">Valor por m²</span>
-            <div className="detail-metric">US$ {pricePerM2.toLocaleString('es-PE')} / m²</div>
+            <div className="detail-metric">S/ {pricePerM2.toLocaleString('es-PE')} / m²</div>
           </div>
           <div>
             <span className="label-xs">Mantenimiento aprox.</span>
-            <div className="detail-metric">US$ {apartment.maintenance_fee_usd} / mes</div>
+            <div className="detail-metric">S/ {apartment.maintenance_fee_usd} / mes</div>
           </div>
         </div>
 

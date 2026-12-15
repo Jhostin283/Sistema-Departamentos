@@ -136,8 +136,8 @@ export default function App() {
             <input
               type="number"
               min={0}
-              step={10000}
-              placeholder="Presupuesto máx. (USD)"
+              step={20000}
+              placeholder="Presupuesto máx. (S/)"
               value={maxPriceFilter}
               onChange={(e) => setMaxPriceFilter(e.target.value)}
             />
@@ -189,7 +189,7 @@ export default function App() {
                   <div className="building-card-meta">
                     <span>{b.total_floors} pisos • Entrega {b.delivery_year}</span>
                     <span className="price-from">
-                      {b.min_price_usd ? `Desde US$ ${b.min_price_usd.toLocaleString('es-PE')}` : 'Consultar'}
+                      {b.min_price_usd ? `Desde S/ ${b.min_price_usd.toLocaleString('es-PE')}` : 'Consultar'}
                     </span>
                   </div>
                 </button>
@@ -255,9 +255,13 @@ export default function App() {
                         </div>
                       </div>
 
+                      <p className="apt-address-line">
+                        <MapPin size={13} /> {apt.building_address ?? activeBuilding?.address}, {apt.building_district ?? activeBuilding?.district}
+                      </p>
+
                       <div className="apt-price-row">
-                        <div className="apt-price">US$ {apt.price_usd.toLocaleString('es-PE')}</div>
-                        <span className="price-m2">US$ {pricePerM2.toLocaleString('es-PE')}/m²</span>
+                        <div className="apt-price">S/ {apt.price_usd.toLocaleString('es-PE')}</div>
+                        <span className="price-m2">S/ {pricePerM2.toLocaleString('es-PE')}/m²</span>
                       </div>
 
                       <div className="apt-metrics-grid">
@@ -268,7 +272,7 @@ export default function App() {
                       </div>
 
                       <p className="apt-extra-line">
-                        <Compass size={13} /> Vista {apt.view_type} • Orientación {apt.orientation} • Mant. US$ {apt.maintenance_fee_usd}/mes
+                        <Compass size={13} /> Vista {apt.view_type} • Orientación {apt.orientation} • Mant. S/ {apt.maintenance_fee_usd}/mes
                       </p>
 
                       <div className="apt-actions">
