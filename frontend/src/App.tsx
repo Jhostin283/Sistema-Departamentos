@@ -10,6 +10,9 @@ import {
   FileText,
   CalendarCheck,
   Search,
+  Phone,
+  MessageCircle,
+  Mail,
 } from 'lucide-react';
 import { Apartment, Building } from './types';
 import { BuildingMap } from './components/BuildingMap';
@@ -22,7 +25,7 @@ export default function App() {
   const [selectedBuildingId, setSelectedBuildingId] = useState<number | null>(null);
   const [districtFilter, setDistrictFilter] = useState('');
   const [bedroomsFilter, setBedroomsFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('disponible');
   const [maxPriceFilter, setMaxPriceFilter] = useState('');
   const [searchText, setSearchText] = useState('');
   const [detailApartment, setDetailApartment] = useState<Apartment | null>(null);
@@ -116,8 +119,18 @@ export default function App() {
           </nav>
 
           <div className="nav-stats">
-            <span className="nav-stat-pill">{buildings.length} Proyectos</span>
             <span className="nav-stat-pill accent">{totalAvailable} Disponibles</span>
+            <a href="tel:+51962480120" className="nav-contact-btn">
+              <Phone size={14} /> +51 962 480 120
+            </a>
+            <a
+              href="https://wa.me/51962480120?text=Hola%20InmoGeo%2C%20deseo%20informaci%C3%B3n%20sobre%20departamentos%20en%20Tingo%20Mar%C3%ADa."
+              target="_blank"
+              rel="noopener noreferrer"
+              className="nav-whatsapp-btn"
+            >
+              <MessageCircle size={14} /> WhatsApp
+            </a>
           </div>
         </div>
       </header>
@@ -151,10 +164,10 @@ export default function App() {
             </select>
 
             <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-              <option value="">Estado</option>
-              <option value="disponible">Disponible</option>
-              <option value="reservado">Reservado</option>
-              <option value="vendido">Vendido</option>
+              <option value="disponible">Solo disponibles</option>
+              <option value="">Todos los estados</option>
+              <option value="reservado">Reservados</option>
+              <option value="vendido">Vendidos</option>
             </select>
 
             <input
@@ -166,14 +179,14 @@ export default function App() {
               onChange={(e) => setMaxPriceFilter(e.target.value)}
             />
 
-            {(districtFilter || bedroomsFilter || statusFilter || maxPriceFilter || searchText) && (
+            {(districtFilter || bedroomsFilter || statusFilter !== 'disponible' || maxPriceFilter || searchText) && (
               <button
                 type="button"
                 className="btn-clear-filters"
                 onClick={() => {
                   setDistrictFilter('');
                   setBedroomsFilter('');
-                  setStatusFilter('');
+                  setStatusFilter('disponible');
                   setMaxPriceFilter('');
                   setSearchText('');
                 }}
@@ -375,6 +388,26 @@ export default function App() {
           }}
         />
       )}
+
+      <footer className="site-footer">
+        <div className="footer-inner">
+          <div>
+            <strong>InmoGeo Tingo María</strong>
+            <p>Oficina comercial: Av. Alameda Perú 420, Rupa-Rupa, Tingo María • Lun - Sáb 9:00 a 19:00</p>
+          </div>
+          <div className="footer-links">
+            <a href="tel:+51962480120"><Phone size={14} /> Llamar: +51 962 480 120</a>
+            <a
+              href="https://wa.me/51962480120?text=Hola%20InmoGeo%2C%20quiero%20cotizar%20un%20departamento."
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MessageCircle size={14} /> WhatsApp Ventas
+            </a>
+            <a href="mailto:ventas@inmogeo.pe"><Mail size={14} /> ventas@inmogeo.pe</a>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

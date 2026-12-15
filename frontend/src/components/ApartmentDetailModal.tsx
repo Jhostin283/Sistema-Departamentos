@@ -13,6 +13,8 @@ import {
   Sparkles,
   CalendarCheck,
   Camera,
+  Phone,
+  MessageCircle,
 } from 'lucide-react';
 import { Apartment, Building } from '../types';
 
@@ -189,7 +191,20 @@ export function ApartmentDetailModal({
           </div>
         )}
 
-        <div className="modal-actions">
+        <div className="modal-actions modal-actions-wrap">
+          <a href="tel:+51962480120" className="btn-secondary link-btn">
+            <Phone size={15} /> Llamar
+          </a>
+          <a
+            href={`https://wa.me/51962480120?text=${encodeURIComponent(
+              `Hola InmoGeo, me interesa el Depto ${apartment.unit_code} en ${apartment.building_name ?? building?.name ?? 'Tingo María'} (S/ ${apartment.price_usd.toLocaleString('es-PE')}).`
+            )}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-whatsapp link-btn"
+          >
+            <MessageCircle size={15} /> WhatsApp
+          </a>
           <button type="button" className="btn-secondary" onClick={onClose}>
             Cerrar
           </button>
