@@ -11,6 +11,7 @@ import {
   GetBuildingsUseCase,
   ListInquiriesUseCase,
   SearchApartmentsUseCase,
+  UpdateApartmentUseCase,
 } from '../../application/use-cases/RealEstateUseCases.js';
 
 export interface HttpAppDependencies {
@@ -19,6 +20,7 @@ export interface HttpAppDependencies {
   searchApartments: SearchApartmentsUseCase;
   createInquiry: CreateInquiryUseCase;
   listInquiries: ListInquiriesUseCase;
+  updateApartment: UpdateApartmentUseCase;
 }
 
 const positiveIntSchema = z.coerce.number().int().positive();
@@ -33,6 +35,17 @@ const apartmentQuerySchema = z.object({
   search: z.string().trim().min(1).max(80).optional(),
 });
 
+const updateApartmentBodySchema = z
+  .object({
+    price_usd: z.coerce.number().positive().max(50_000_000).optional(),
+    maintenance_fee_usd: z.coerce.number().min(0).max(50_000).optional(),
+    status: z.enum(['disponible', 'reservado', 'vendido']).optional(),
+    finishes: z.string().trim().min(2).max(300).optional(),
+    description: z.string().trim().min(2).max(500).optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: 'Debe enviar al menos un campo para actualizar',
+  });
 const inquiryBodySchema = z.object({
   apartmentId: z.coerce.number().int().positive(),
   buyerName: z.string().trim().min(2).max(120),
@@ -112,7 +125,7 @@ export function createHttpApp(deps: HttpAppDependencies) {
           callback(null, false);
         }
       },
-      methods: ['GET', 'POST'],
+      methods: ['GET', 'POST', 'PATCH'],
     })
   );
 
@@ -184,6 +197,35 @@ export function createHttpApp(deps: HttpAppDependencies) {
 
       const apartments = await deps.searchApartments.execute(parsed.data);
       res.json({ data: apartments });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.patch('/api/apartments/:id', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const adminKey = process.env.ADMIN_API_KEY || 'inmogeo-admin-2026';
+      const providedKey = req.header('X-Admin-Key') || '';
+      if (!providedKey || !safeCompareKeys(adminKey, providedKey)) {
+        logSecurityEvent('UNAUTHORIZED_APARTMENT_UPDATE', req);
+        res.status(401).json({ error: 'No autorizado para modificar departamentos' });
+        return;
+      }
+
+      const idResult = positiveIntSchema.safeParse(req.params.id);
+      if (!idResult.success) {
+        res.status(400).json({ error: 'ID de departamento inválido' });
+        return;
+      }
+
+      const parsed = updateApartmentBodySchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: 'Datos de actualización inválidos', details: parsed.error.flatten().fieldErrors });
+        return;
+      }
+
+      const updated = await deps.updateApartment.execute(idResult.data, parsed.data);
+      res.json({ data: updated });
     } catch (err) {
       next(err);
     }

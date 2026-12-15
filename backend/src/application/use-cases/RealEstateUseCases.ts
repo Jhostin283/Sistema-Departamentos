@@ -5,6 +5,7 @@ import {
   ApartmentSearchFilters,
   CreateInquiryInput,
   RealEstateRepository,
+  UpdateApartmentInput,
 } from '../../domain/ports/RealEstateRepository.js';
 
 export class GetBuildingsUseCase {
@@ -52,6 +53,18 @@ export class CreateInquiryUseCase {
     }
 
     return created;
+  }
+}
+
+export class UpdateApartmentUseCase {
+  constructor(private readonly repo: RealEstateRepository) {}
+
+  async execute(id: number, input: UpdateApartmentInput) {
+    const updated = await this.repo.updateApartment(id, input);
+    if (!updated) {
+      throw new NotFoundError('Departamento no encontrado');
+    }
+    return updated;
   }
 }
 

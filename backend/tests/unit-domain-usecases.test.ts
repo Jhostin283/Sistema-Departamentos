@@ -9,6 +9,7 @@ import {
   GetBuildingsUseCase,
   ListInquiriesUseCase,
   SearchApartmentsUseCase,
+  UpdateApartmentUseCase,
 } from '../src/application/use-cases/RealEstateUseCases.js';
 
 const sampleApartment = (status: Apartment['status']): Apartment => ({
@@ -43,6 +44,7 @@ describe('Pruebas Unitarias — Dominio y Casos de Uso (Hexagonal)', () => {
       findApartments: vi.fn().mockResolvedValue([]),
       findApartmentById: vi.fn().mockResolvedValue(null),
       updateApartmentStatus: vi.fn().mockResolvedValue(undefined),
+      updateApartment: vi.fn().mockResolvedValue(sampleApartment('disponible')),
       createInquiry: vi.fn().mockResolvedValue({
         id: 10,
         apartmentId: 1,
@@ -122,5 +124,11 @@ describe('Pruebas Unitarias — Dominio y Casos de Uso (Hexagonal)', () => {
     const useCase = new ListInquiriesUseCase(mockRepo);
     const list = await useCase.execute();
     expect(list[0].buyer_email).toBe('ca***@ejemplo.pe');
+  });
+
+  it('[CP-U09] UpdateApartmentUseCase lanza NotFoundError si el departamento no existe', async () => {
+    vi.mocked(mockRepo.updateApartment).mockResolvedValue(null);
+    const useCase = new UpdateApartmentUseCase(mockRepo);
+    await expect(useCase.execute(999, { price_usd: 360000 })).rejects.toThrow(NotFoundError);
   });
 });

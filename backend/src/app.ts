@@ -6,6 +6,7 @@ import {
   GetBuildingsUseCase,
   ListInquiriesUseCase,
   SearchApartmentsUseCase,
+  UpdateApartmentUseCase,
 } from './application/use-cases/RealEstateUseCases.js';
 import { createHttpApp } from './infrastructure/http/createHttpApp.js';
 
@@ -18,5 +19,6 @@ export function createApp(db: DbClient) {
     searchApartments: new SearchApartmentsUseCase(repository),
     createInquiry: new CreateInquiryUseCase(repository),
     listInquiries: new ListInquiriesUseCase(repository),
+    updateApartment: new UpdateApartmentUseCase(repository),
   });
 }

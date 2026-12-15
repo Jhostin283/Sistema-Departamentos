@@ -31,12 +31,21 @@ export interface CreateInquiryInput {
   notes?: string | null;
 }
 
+export interface UpdateApartmentInput {
+  price_usd?: number;
+  maintenance_fee_usd?: number;
+  status?: ApartmentStatus;
+  finishes?: string;
+  description?: string;
+}
+
 export interface RealEstateRepository {
   findBuildings(district?: string): Promise<BuildingSummary[]>;
   findBuildingById(id: number): Promise<(Building & { apartments: Apartment[] }) | null>;
   findApartments(filters: ApartmentSearchFilters): Promise<Apartment[]>;
   findApartmentById(id: number): Promise<Apartment | null>;
   updateApartmentStatus(id: number, status: ApartmentStatus): Promise<void>;
+  updateApartment(id: number, input: UpdateApartmentInput): Promise<Apartment | null>;
   createInquiry(input: CreateInquiryInput): Promise<{
     id: number;
     apartmentId: number;

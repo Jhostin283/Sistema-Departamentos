@@ -4,6 +4,7 @@ import {
   ApartmentSearchFilters,
   CreateInquiryInput,
   RealEstateRepository,
+  UpdateApartmentInput,
 } from '../../domain/ports/RealEstateRepository.js';
 
 function mapApartmentRow(row: Record<string, unknown>): Apartment {
@@ -116,6 +117,44 @@ export class SqlRealEstateRepository implements RealEstateRepository {
 
   async updateApartmentStatus(id: number, status: ApartmentStatus): Promise<void> {
     await this.db.execute('UPDATE apartments SET status = ? WHERE id = ?', [status, id]);
+  }
+
+  async updateApartment(id: number, input: UpdateApartmentInput): Promise<Apartment | null> {
+    const existing = await this.findApartmentById(id);
+    if (!existing) {
+      return null;
+    }
+
+    const fields: string[] = [];
+    const params: unknown[] = [];
+
+    if (input.price_usd !== undefined) {
+      fields.push('price_usd = ?');
+      params.push(input.price_usd);
+    }
+    if (input.maintenance_fee_usd !== undefined) {
+      fields.push('maintenance_fee_usd = ?');
+      params.push(input.maintenance_fee_usd);
+    }
+    if (input.status !== undefined) {
+      fields.push('status = ?');
+      params.push(input.status);
+    }
+    if (input.finishes !== undefined) {
+      fields.push('finishes = ?');
+      params.push(input.finishes);
+    }
+    if (input.description !== undefined) {
+      fields.push('description = ?');
+      params.push(input.description);
+    }
+
+    if (fields.length > 0) {
+      params.push(id);
+      await this.db.execute(`UPDATE apartments SET ${fields.join(', ')} WHERE id = ?`, params);
+    }
+
+    return this.findApartmentById(id);
   }
 
   async createInquiry(input: CreateInquiryInput) {

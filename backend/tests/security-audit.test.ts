@@ -96,4 +96,17 @@ describe('Verificación de Mitigaciones de Seguridad (PR 2 — Estado Endurecido
     expect(safeSearch.status).toBe(200);
     expect(Array.isArray(safeSearch.body.data)).toBe(true);
   });
+
+  it('[MITIGADO-09] A01: PATCH /api/apartments/:id exige X-Admin-Key y valida payload', async () => {
+    const unauth = await request(app).patch('/api/apartments/1').send({ price_usd: 350000 });
+    expect(unauth.status).toBe(401);
+
+    const updated = await request(app)
+      .patch('/api/apartments/1')
+      .set('X-Admin-Key', 'inmogeo-admin-2026')
+      .send({ price_usd: 355000, status: 'reservado' });
+    expect(updated.status).toBe(200);
+    expect(updated.body.data.price_usd).toBe(355000);
+    expect(updated.body.data.status).toBe('reservado');
+  });
 });
