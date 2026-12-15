@@ -1,6 +1,7 @@
 # Guía de Agentes y Estándares de Ingeniería (`AGENTS.md`)
 
 ## 1. Arquitectura y Diseño
+Ver especificación completa en [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
 - **Patrón Arquitectónico:** Arquitectura Hexagonal (Puertos y Adaptadores) en `backend/src/`:
   - `domain/`: Entidades puras, errores de dominio y puertos (`RealEstateRepository`). Sin dependencias de frameworks ni bases de datos.
   - `application/`: Casos de uso independientes que orquestan reglas de negocio mediante puertos.
