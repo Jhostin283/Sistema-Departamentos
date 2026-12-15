@@ -128,39 +128,57 @@ python harness/check.py
 
 ---
 
-## 8. Guía de Evidencias e Imágenes de Pentesting (PR 1 y PR 2)
+## 8. Proceso y Evidencias de Auditoría y Mitigación OWASP (`Evidencias/`)
 
-Guarda las capturas de pantalla en `docs/evidencias-capturas/` organizadas por rama/entrega:
+El proceso de evaluación y remediación se ejecutó en **3 fases ordenadas** bajo el protocolo **OWASP Top 10 (2021)**, **OWASP API Security Top 10 (2023)** y **OWASP ZAP Baseline (`2.17.1`)**:
 
-```text
-docs/evidencias-capturas/
-├── pr1/   # Estado inicial vulnerable + auditoría OWASP
-└── pr2/   # Estado mitigado + verificación limpia
-```
+### Fase 1: Auditoría Inicial sobre `pr-1-evidencias` (PR 1)
+Se evaluó la versión inicial sin cabeceras defensivas, sin CSP completo y con CORS abierto (`*`), registrando los hallazgos en [docs/security-audit-evidences.md](./docs/security-audit-evidences.md):
 
-### Evidencias para PR 1 (`docs/evidencias-capturas/pr1/`)
-| Archivo | Qué debe mostrar la captura | Prueba / Hallazgo asociado |
-|---|---|---|
-| `01-zap-pr1-api.png` | Reporte `docs/zap/zap-report-pr1-api.html` en el navegador mostrando alertas iniciales de la API. | OWASP ZAP Baseline (`:4000`) |
-| `02-zap-pr1-web.png` | Reporte `docs/zap/zap-report-pr1-web.html` mostrando alertas iniciales del Frontend. | OWASP ZAP Baseline (`:5173`) |
-| `03-headers-cors-pr1.png` | DevTools (*Network*) en `GET /api/buildings` mostrando `Access-Control-Allow-Origin: *` y ausencia de cabeceras de seguridad. | `HALLAZGO-01`, `HALLAZGO-02` (`A05:2021`) |
-| `04-stack-trace-pr1.png` | Respuesta JSON de `GET http://localhost:4000/api/debug-error` exponiendo el `stack` interno. | `HALLAZGO-04` (`A05:2021`) |
-| `05-pii-sin-auth-pr1.png` | Respuesta de `GET http://localhost:4000/api/inquiries` sin cabecera de autorización exponiendo correos y teléfonos. | `HALLAZGO-05` (`A01:2021`) |
-| `06-vitest-auditoria-pr1.png` | Terminal ejecutando `cd backend && npm test` en `pr-1-evidencias` (12/12 pruebas de auditoría). | Suite `security-audit.test.ts` |
+1. **Escaneo ZAP Web (`http://host.docker.internal:5173`) — Resumen inicial (`1 High, 2 Medium, 6 Low, 2 Info`):**  
+   ![ZAP Web PR 1 Resumen](Evidencias/01-pr1-zap-web-resumen.jpg)
 
-### Evidencias para PR 2 (`docs/evidencias-capturas/pr2/`)
-| Archivo | Qué debe mostrar la captura | Prueba / Mitigación asociada |
-|---|---|---|
-| `01-zap-pr2-api-limpio.png` | Reporte `docs/zap/zap-report-pr2-api.html` mostrando **0 High / 0 Medium / 0 Low**. | `MITIGADO-01`, `MITIGADO-02`, `MITIGADO-05` |
-| `02-zap-pr2-web-limpio.png` | Reporte `docs/zap/zap-report-pr2-web.html` mostrando CSP endurecida, `COOP/COEP/CORP` y `Permissions-Policy`. | Hardening Nginx (`frontend/nginx.conf`) |
-| `03-headers-seguros-pr2.png` | DevTools (*Network*) mostrando `Content-Security-Policy`, `X-Frame-Options: SAMEORIGIN`, `nosniff`, `Cache-Control: no-store` y `RateLimit-Limit`. | `MITIGADO-01`, `MITIGADO-07` |
-| `04-bloqueos-401-400-409.png` | Pruebas en navegador/Postman/curl mostrando `401` en `/api/inquiries` sin clave, `400` en `minPrice=-5000` y `409` en unidad `vendido`. | `MITIGADO-03`, `MITIGADO-05`, `MITIGADO-06` |
-| `05-vitest-audit-harness-pr2.png` | Terminal mostrando `npm test` (**13/13**), `npm audit --omit=dev` (**0 vulnerabilidades**) y `python harness/check.py` (**7/7 válidas**). | `A06:2021` + Harness Anthropic |
-| `06-docker-compose-ps.png` | Terminal ejecutando `docker compose ps` con los 3 contenedores activos (`inmogeo-db`, `inmogeo-backend`, `inmogeo-frontend`). | Arquitectura Dockerizada |
-| `07-portal-tingo-maria.png` | Portal web en `http://localhost:5173` mostrando mapa de Tingo María, precios en `S/`, galería de ambientes y formulario lateral de reserva por día. | `FEAT-01` a `FEAT-05` |
+2. **Detalle de alertas Web PR 1 (Ausencia de CSP, Anti-clickjacking, COOP/COEP/CORP, `Permissions-Policy`, `X-Content-Type-Options` y exposición de versión `nginx/1.27.5`):**  
+   ![ZAP Web PR 1 Alertas](Evidencias/02-pr1-zap-web-alertas.jpg)
 
-### Cómo incrustarlas en el README o en la descripción del PR
-```markdown
-![Reporte OWASP ZAP PR 2](docs/evidencias-capturas/pr2/01-zap-pr2-api-limpio.png)
-![Pruebas Vitest y Harness](docs/evidencias-capturas/pr2/05-vitest-audit-harness-pr2.png)
-```
+3. **Escaneo ZAP API (`http://host.docker.internal:4000`) — Resumen inicial (`0 High, 1 Medium, 1 Low, 1 Info`):**  
+   ![ZAP API PR 1 Resumen](Evidencias/03-pr1-zap-api-resumen.jpg)
+
+4. **Detalle de alertas API PR 1 (`CSP: Failure to Define Directive with No Fallback` y `Permissions Policy Header Not Set`):**  
+   ![ZAP API PR 1 Alertas](Evidencias/04-pr1-zap-api-alertas.jpg)
+
+---
+
+### Fase 2: Implementación de Mitigaciones y Re-escaneo OWASP ZAP (`pr-2-mitigaciones`)
+Se aplicaron las remediaciones definidas en [docs/security-mitigations-report.md](./docs/security-mitigations-report.md):
+- **Backend (`createHttpApp.ts`):** `helmet` con `frame-ancestors 'self'`, `form-action 'self'`, `base-uri 'self'`, `Permissions-Policy`, `Cache-Control: no-store`, CORS por lista blanca, validación estricta `zod`, `crypto.timingSafeEqual` en `X-Admin-Key`, enmascaramiento PII, bloqueo `409` en unidades `vendido` y `express-rate-limit`.
+- **Frontend Nginx (`frontend/nginx.conf`):** `server_tokens off`, `CSP` sin `'unsafe-inline'`, `COOP`, `COEP: credentialless`, `CORP`, `X-Frame-Options`, `nosniff` y `Permissions-Policy`.
+
+5. **Ejecución de OWASP ZAP Automation Framework en consola (`PASS: 67`, `FAIL-NEW: 0`):**  
+   ![ZAP Terminal PR 2](Evidencias/05-pr2-zap-api-terminal.jpg)
+
+6. **Reporte ZAP API PR 2 limpio (`0 High, 0 Medium, 0 Low`, `1 Info: Non-Storable Content` por `Cache-Control: no-store`):**  
+   ![ZAP API PR 2 Limpio](Evidencias/06-pr2-zap-api-limpio.jpg)
+
+7. **Reporte ZAP Web PR 2 limpio (`0 High, 0 Medium, 0 Low`, `2 Info`):**  
+   ![ZAP Web PR 2 Limpio](Evidencias/07-pr2-zap-web-limpio.jpg)
+
+---
+
+### Fase 3: Pruebas Funcionales y de Pentesting en Postman (`InmoGeo-OWASP-Tests`)
+Validación directa sobre la API dockerizada usando [docs/postman/InmoGeo-OWASP-Tests.postman_collection.json](./docs/postman/InmoGeo-OWASP-Tests.postman_collection.json):
+
+8. **Prueba #1 — `GET /api/health` (`A05:2021` y `API4:2023`):** Responde `200 OK` verificando cabeceras `Permissions-Policy`, `Cache-Control: no-store`, `X-Permitted-Cross-Domain-Policies: none` y `RateLimit-Limit: 500`.  
+   ![Postman Cabeceras de Seguridad](Evidencias/08-postman-headers-seguridad.jpg)
+
+9. **Prueba #3 — `GET /api/apartments?minPrice=-5000` (`A03:2021 / API3:2023`):** La validación `zod` rechaza precios negativos con `400 Bad Request`.  
+   ![Postman Validación minPrice](Evidencias/09-postman-validacion-minprice.jpg)
+
+10. **Prueba #6 — `GET /api/inquiries` sin `X-Admin-Key` (`A01:2021`):** Bloquea el acceso público a datos de compradores con `401 Unauthorized`.  
+    ![Postman Inquiries sin Auth 401](Evidencias/10-postman-pii-sin-auth-401.jpg)
+
+11. **Prueba #7 — `GET /api/inquiries` con `X-Admin-Key` (`A01:2021 / A02:2021 / A07:2021`):** Autoriza (`200 OK`) y devuelve el correo PII enmascarado (`ca***@ejemplo.pe`) sin exponer teléfono.  
+    ![Postman Inquiries con Auth y PII enmascarado](Evidencias/11-postman-pii-con-auth-enmascarado.jpg)
+
+12. **Prueba #11 — `GET /api/apartments?status=invalido&buildingId=abc` (`A03:2021`):** Rechaza tipos y enums inválidos en consulta con `400 Bad Request` antes de llegar a SQL.  
+    ![Postman Consulta Status Inválido 400](Evidencias/12-postman-consulta-status-invalido-400.jpg)
