@@ -17,6 +17,6 @@ Endurecimiento completo de la API REST para remediar los 7 hallazgos identificad
 7. **Rate Limiting y Payload (`API4:2023`):** `express-rate-limit` (`100 req/15m` en `/api`, `15 req/15m` en `POST /api/inquiries`) + `express.json({ limit: '16kb' })`.
 
 ## 3. Criterios de Aceptación
-- **CA-01 (Verificación automatizada):** *Dado* el backend endurecido, *cuando* se ejecuta `vitest run`, *entonces* pasan 12/12 pruebas (5 funcionales + 7 de mitigación de seguridad).
+- **CA-01 (Verificación automatizada):** *Dado* el backend endurecido, *cuando* se ejecuta `npm run test:coverage`, *entonces* pasan **25/25 pruebas** (`9` unitarias + `6` funcionales + `10` de seguridad, incluyendo `MITIGADO-09` para `PATCH /api/apartments/:id` y `MITIGADO-10` para `POST /api/auth/login` JWT HS256) con cobertura > 80 % (`88.35 %`).
 - **CA-02 (Compilación limpia):** *Dado* el código refactorizado en Arquitectura Hexagonal, *cuando* se ejecutan `npm run build` en `backend/` y `frontend/`, *entonces* ambos compilan sin errores.
-- **CA-03 (Reporte de cierre):** *Dado* el PR 2, *cuando* se consulta `docs/security-mitigations-report.md`, *entonces* los 7 hallazgos figuran con estado `Mitigado` y evidencia de prueba.
+- **CA-03 (Reporte de cierre):** *Dado* el PR 2, *cuando* se consulta `docs/security-mitigations-report.md` y `docs/zap/zap-report-pr2-*.html`, *entonces* los hallazgos figuran mitigados (`0 High / 0 Medium / 0 Low`).

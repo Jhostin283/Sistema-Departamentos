@@ -95,9 +95,12 @@ erDiagram
 ---
 
 ## 4. Arquitectura Frontend (`frontend/src/`)
-- **`App.tsx`:** Estado global de filtros (`district`, `bedrooms`, `status`, `maxPrice`, `search`), edificio activo y sincronización con `/api/buildings` y `/api/apartments`.
+- **`App.tsx`:** Orquestador principal de filtros, navegación por hash (`#/departamento/:id`) y cambio hacia el panel administrativo.
+- **`services/realEstateApi.ts`:** Cliente HTTP desacoplado para endpoints públicos y administrativos (`Bearer JWT`).
+- **`components/Navbar.tsx`:** Barra de navegación con logo SVG, zonas de Tingo María, contacto directo y acceso al panel Admin.
 - **`components/BuildingMap.tsx`:** Mapa Leaflet + OpenStreetMap con `MapUpdater` (`flyTo`) y marcadores interactivos.
-- **`components/InquiryModal.tsx`:** Formulario controlado para `POST /api/inquiries`.
+- **`components/ApartmentCard.tsx` y `components/ApartmentDetailPage.tsx`:** Catálogo en Soles (`S/`), vista dedicada con galería de 7 fotos, mapa rectangular de calle (`zoom={17}`) y formulario lateral de visita/reserva por día.
+- **`components/AdminPanelPage.tsx`:** Login JWT (`POST /api/auth/login`), edición de unidades (`PATCH /api/apartments/:id`) y tabla de solicitudes (`GET /api/inquiries`).
 
 ---
 

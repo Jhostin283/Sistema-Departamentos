@@ -104,19 +104,20 @@ npm run dev
 
 ## 6. Pruebas y Validación del Harness
 ```bash
-# Pruebas funcionales y de seguridad del backend (12/12)
+# Pruebas unitarias, funcionales y de seguridad del backend (25/25, cobertura 88.35%)
 cd backend
-npm test
+npm run test:coverage
 npm run build
 
 # Compilación del frontend
 cd ../frontend
 npm run build
 
-# Validación del harness de especificaciones y trazabilidad
+# Validación del harness de especificaciones, trazabilidad y cobertura (> 80%)
 cd ..
 python harness/init.py
 python harness/check.py
+python harness/check_coverage.py coverage backend/coverage/cobertura-coverage.xml
 ```
 
 ---

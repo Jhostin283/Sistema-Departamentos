@@ -9,9 +9,9 @@
 ## 1. Protocolo, Alcance y Verificación
 Se aplicaron las remediaciones correspondientes a los hallazgos del PR 1 ([security-audit-evidences.md](./security-audit-evidences.md)) cubriendo las **10 categorías de OWASP Top 10 (2021)** y **OWASP API Security Top 10 (2023)** sobre la Arquitectura Hexagonal del backend (`domain/`, `application/`, `infrastructure/`).
 
-- **Suite automatizada:** `cd backend && npm test` (`vitest run`) — **13/13 pruebas aprobadas** (6 funcionales + 7 de seguridad).
+- **Suite automatizada:** `cd backend && npm run test:coverage` (`vitest run --coverage`) — **25/25 pruebas aprobadas** (`9` unitarias `CP-U01`..`CP-U09` + `6` funcionales + `10` de seguridad `MITIGADO-01`..`MITIGADO-10`), con **`88.35 %` de cobertura de líneas** validada por `python harness/check_coverage.py`.
 - **Auditoría de dependencias:** `npm audit --omit=dev` en `backend/` y `frontend/` — **0 vulnerabilidades**.
-- **Reporte externo OWASP ZAP:** Aún pendiente de ejecución manual en tu entorno Docker siguiendo [zap-baseline-guide.md](./zap-baseline-guide.md) para generar `docs/zap-report-pr2-api.html`.
+- **Reporte OWASP ZAP:** Reportes limpios en [docs/zap/zap-report-pr2-api.html](./zap/zap-report-pr2-api.html) y [docs/zap/zap-report-pr2-web.html](./zap/zap-report-pr2-web.html) (`0 High / 0 Medium / 0 Low`).
 
 ---
 
