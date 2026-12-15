@@ -1,15 +1,14 @@
 # Guía de CI/CD Automatizado: AWS ECR + Kubernetes (EKS)
 
-El flujo definido en [.github/workflows/ci-cd.yml](../.github/workflows/ci-cd.yml) automatiza **pruebas (CI)** y **despliegue en la nube (CD)** sin ejecutar comandos manuales:
+El flujo definido en [.github/workflows/ci-cd.yml](../.github/workflows/ci-cd.yml) separa **pruebas (`ci`)**, **publicación de imágenes (`build-ecr`)** y **despliegue en Kubernetes (`deploy-eks`)**:
 
-1. **Integración Continua (`ci`):** Se ejecuta automáticamente en cada `push` y `pull_request`:
+1. **Integración Continua (`ci`):** Corre en cada `push` y `pull_request` (`pr-*`, `developer`, `main`):
    - Valida el harness (`python harness/init.py` y `python harness/check.py`).
    - Ejecuta `vitest --coverage` y exige `> 80 %` de cobertura (`python harness/check_coverage.py`).
-   - Compila `backend` (`tsc`) y `frontend` (`tsc -b && vite build`).
-   - Verifica `npm audit --omit=dev`.
-2. **Despliegue Continuo (`cd`):** Se ejecuta automáticamente al hacer `merge` / `push` a `main` o `developer`:
-   - Crea (si no existen) los repositorios en **Amazon ECR** (`inmogeo-backend` e `inmogeo-frontend`) con escaneo de vulnerabilidades `scanOnPush=true`.
-   - Construye y sube las imágenes Docker etiquetadas con `GITHUB_SHA` y `latest`.
+   - Compila `backend` (`tsc`) y `frontend` (`tsc -b && vite build`), y ejecuta `npm audit --omit=dev`.
+2. **Solo actualizar imágenes en AWS ECR (`build-ecr`):** Corre automáticamente al hacer `push` a `developer` (o manualmente con `workflow_dispatch` dejando `deploy_to_eks = false`):
+   - Crea (si no existen) los repositorios `inmogeo-backend` e `inmogeo-frontend` (`scanOnPush=true`), construye y sube las imágenes etiquetadas con `GITHUB_SHA` y `latest` **sin desplegar en EKS**.
+3. **Despliegue Continuo en Kubernetes (`deploy-eks`):** Corre automáticamente al hacer `merge` / `push` a `main` (o con `workflow_dispatch` activando `deploy_to_eks = true`):
    - Si el clúster `EKS_CLUSTER_NAME` aún no existe, el workflow lo crea automáticamente con `eksctl` (`--version 1.35`, `--node-type c7i-flex.large`, 2 nodos).
    - Actualiza los secretos en Kubernetes (`inmogeo-secrets`) y despliega `k8s/postgres.yaml`, `k8s/backend.yaml` y `k8s/frontend.yaml` sobre **Amazon EKS**, verificando el `rollout status` (timeout `90s` por servicio).
 

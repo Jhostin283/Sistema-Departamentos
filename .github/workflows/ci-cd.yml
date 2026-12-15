@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [main, developer]
   workflow_dispatch:
+    inputs:
+      deploy_to_eks:
+        description: "Desplegar en Kubernetes EKS después de subir imágenes a ECR"
+        required: true
+        type: boolean
+        default: false
 
 env:
   AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
@@ -14,7 +20,7 @@ env:
 
 jobs:
   ci:
-    name: CI — Harness, Pruebas, Cobertura (>80%) y Build
+    name: 1. CI — Harness, Pruebas, Cobertura (>80%) y Build
     runs-on: ubuntu-latest
 
     steps:
@@ -53,12 +59,14 @@ jobs:
           npm run build
           npm audit --omit=dev
 
-  cd:
-    name: CD — Build & Push AWS ECR + Deploy Kubernetes (EKS)
+  build-ecr:
+    name: 2. Build & Push Imágenes a AWS ECR
     needs: ci
-    timeout-minutes: 30
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/developer'))
     runs-on: ubuntu-latest
+    outputs:
+      registry: ${{ steps.login-ecr.outputs.registry }}
+      image_tag: ${{ github.sha }}
 
     steps:
       - name: Checkout del repositorio
@@ -93,12 +101,30 @@ jobs:
           docker push "$ECR_REGISTRY/$ECR_FRONTEND_REPO:$IMAGE_TAG"
           docker push "$ECR_REGISTRY/$ECR_FRONTEND_REPO:latest"
 
-      - name: Asegurar clúster EKS (t3.small) y configurar kubeconfig
+  deploy-eks:
+    name: 3. CD — Despliegue en Kubernetes (Amazon EKS)
+    needs: build-ecr
+    timeout-minutes: 30
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.deploy_to_eks == true)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar credenciales de AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Asegurar clúster EKS (1.35 / c7i-flex.large) y configurar kubeconfig
         env:
           CLUSTER_NAME: ${{ secrets.EKS_CLUSTER_NAME }}
         run: |
           if ! aws eks describe-cluster --name "$CLUSTER_NAME" --region "$AWS_REGION" >/dev/null 2>&1; then
-            echo "Clúster $CLUSTER_NAME no encontrado. Creando clúster EKS con nodos t3.small..."
+            echo "Clúster $CLUSTER_NAME no encontrado. Creando clúster EKS con nodos c7i-flex.large..."
             curl --silent --location "https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_Linux_amd64.tar.gz" | tar xz -C /tmp
             sudo mv /tmp/eksctl /usr/local/bin
             eksctl create cluster \
@@ -116,8 +142,8 @@ jobs:
 
       - name: Desplegar manifiestos y secretos en Kubernetes
         env:
-          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          IMAGE_TAG: ${{ github.sha }}
+          ECR_REGISTRY: ${{ needs.build-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ needs.build-ecr.outputs.image_tag }}
         run: |
           kubectl apply -f k8s/namespace.yaml
 
