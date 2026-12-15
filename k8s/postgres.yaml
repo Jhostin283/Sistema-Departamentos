@@ -1,0 +1,66 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: inmogeo-pgdata
+  namespace: inmogeo
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inmogeo-db
+  namespace: inmogeo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: inmogeo-db
+  template:
+    metadata:
+      labels:
+        app: inmogeo-db
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              value: inmogeo
+            - name: POSTGRES_DB
+              value: inmogeo
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: inmogeo-secrets
+                  key: POSTGRES_PASSWORD
+          volumeMounts:
+            - name: pgdata
+              mountPath: /var/lib/postgresql/data
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "inmogeo", "-d", "inmogeo"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+      volumes:
+        - name: pgdata
+          persistentVolumeClaim:
+            claimName: inmogeo-pgdata
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: inmogeo-db
+  namespace: inmogeo
+spec:
+  selector:
+    app: inmogeo-db
+  ports:
+    - port: 5432
+      targetPort: 5432
