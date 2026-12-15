@@ -1,4 +1,22 @@
 services:
+  db:
+    image: postgres:16-alpine
+    container_name: inmogeo-db
+    environment:
+      - POSTGRES_USER=inmogeo
+      - POSTGRES_PASSWORD=inmogeo_pass
+      - POSTGRES_DB=inmogeo
+    ports:
+      - "5432:5432"
+    volumes:
+      - inmogeo_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U inmogeo -d inmogeo"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
   backend:
     build:
       context: ./backend
@@ -7,9 +25,11 @@ services:
       - "4000:4000"
     environment:
       - PORT=4000
-      - DB_PATH=/app/data/inmogeo.sqlite
-    volumes:
-      - inmogeo_data:/app/data
+      - DATABASE_URL=postgresql://inmogeo:inmogeo_pass@db:5432/inmogeo
+      - ALLOWED_ORIGINS=http://localhost:5173,http://localhost:80
+    depends_on:
+      db:
+        condition: service_healthy
     restart: unless-stopped
 
   frontend:
@@ -23,4 +43,4 @@ services:
     restart: unless-stopped
 
 volumes:
-  inmogeo_data:
+  inmogeo_pgdata:

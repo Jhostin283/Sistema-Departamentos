@@ -6,8 +6,8 @@ import { createApp } from '../src/app.js';
 describe('Pruebas funcionales — API InmoGeo', () => {
   let app: ReturnType<typeof createApp>;
 
-  beforeEach(() => {
-    const db = createDatabase(':memory:');
+  beforeEach(async () => {
+    const db = await createDatabase(':memory:');
     app = createApp(db);
   });
 
