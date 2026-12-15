@@ -1354,3 +1354,52 @@ body {
   align-items: flex-start;
   gap: 0.4rem;
 }
+
+.admin-login-card {
+  max-width: 440px;
+  margin: 2rem auto;
+}
+
+.admin-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.admin-table-wrap {
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 0.55rem 0.65rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.admin-table th {
+  background: #f8fafc;
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.admin-table input,
+.admin-table select {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  max-width: 120px;
+}
+
+.btn-sm {
+  padding: 0.38rem 0.65rem;
+  font-size: 0.78rem;
+}

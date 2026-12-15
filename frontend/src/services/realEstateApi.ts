@@ -61,3 +61,61 @@ export async function submitInquiry(payload: CreateInquiryPayload): Promise<{
   }
   return json.data;
 }
+
+export interface AdminInquiryItem {
+  id: number;
+  apartment_id: number;
+  buyer_name: string;
+  buyer_email: string;
+  financing_type: string;
+  request_type: 'visita' | 'reserva_temporal';
+  visit_date: string;
+  visit_time_slot?: string | null;
+  reservation_days?: number | null;
+  unit_code: string;
+  building_name: string;
+}
+
+export async function adminLogin(username: string, password: string): Promise<string> {
+  const res = await fetch('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+  });
+  const json = await res.json();
+  if (!res.ok) {
+    throw new Error(json.error || 'Credenciales inválidas');
+  }
+  return json.data.token as string;
+}
+
+export async function fetchAdminInquiries(token: string): Promise<AdminInquiryItem[]> {
+  const res = await fetch('/api/inquiries', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const json = await res.json();
+  if (!res.ok) {
+    throw new Error(json.error || 'No autorizado');
+  }
+  return json.data || [];
+}
+
+export async function updateAdminApartment(
+  token: string,
+  apartmentId: number,
+  data: { price_usd?: number; maintenance_fee_usd?: number; status?: Apartment['status'] }
+): Promise<Apartment> {
+  const res = await fetch(`/api/apartments/${apartmentId}`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(data),
+  });
+  const json = await res.json();
+  if (!res.ok) {
+    throw new Error(json.error || 'No se pudo actualizar el departamento');
+  }
+  return json.data;
+}

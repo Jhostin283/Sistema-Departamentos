@@ -1,9 +1,10 @@
-import { Phone, MessageCircle } from 'lucide-react';
+import { Phone, MessageCircle, Shield } from 'lucide-react';
 
 interface NavbarProps {
   districtFilter: string;
   onSelectDistrict: (district: string) => void;
   totalAvailable: number;
+  onOpenAdmin: () => void;
 }
 
 const ZONES = [
@@ -13,7 +14,7 @@ const ZONES = [
   { label: 'Las Palmas', value: 'Mariano Dámaso Beraún' },
 ];
 
-export function Navbar({ districtFilter, onSelectDistrict, totalAvailable }: NavbarProps) {
+export function Navbar({ districtFilter, onSelectDistrict, totalAvailable, onOpenAdmin }: NavbarProps) {
   return (
     <header className="navbar">
       <div className="navbar-inner">
@@ -65,6 +66,9 @@ export function Navbar({ districtFilter, onSelectDistrict, totalAvailable }: Nav
           >
             <MessageCircle size={14} /> WhatsApp
           </a>
+          <button type="button" className="nav-contact-btn" onClick={onOpenAdmin}>
+            <Shield size={14} /> Admin
+          </button>
         </div>
       </div>
     </header>

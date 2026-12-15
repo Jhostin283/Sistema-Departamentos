@@ -6,6 +6,7 @@ import { Navbar } from './components/Navbar';
 import { BuildingMap } from './components/BuildingMap';
 import { ApartmentCard } from './components/ApartmentCard';
 import { ApartmentDetailPage } from './components/ApartmentDetailPage';
+import { AdminPanelPage } from './components/AdminPanelPage';
 
 const COVER_PHOTOS = [
   '/images/apt-living.jpg',
@@ -26,6 +27,7 @@ export default function App() {
   const [maxPriceFilter, setMaxPriceFilter] = useState('');
   const [searchText, setSearchText] = useState('');
   const [detailApartment, setDetailApartment] = useState<Apartment | null>(null);
+  const [adminMode, setAdminMode] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const loadBuildings = useCallback(() => {
@@ -93,13 +95,18 @@ export default function App() {
       <Navbar
         districtFilter={districtFilter}
         onSelectDistrict={(value) => {
+          setAdminMode(false);
           setDistrictFilter(value);
           closeApartmentDetail();
         }}
         totalAvailable={totalAvailable}
+        onOpenAdmin={() => {
+          closeApartmentDetail();
+          setAdminMode(true);
+        }}
       />
 
-      {!detailApartment && (
+      {!detailApartment && !adminMode && (
         <section className="hero-search">
           <div className="hero-bg-overlay" />
           <div className="hero-inner">
@@ -172,7 +179,15 @@ export default function App() {
         </div>
       )}
 
-      {detailApartment ? (
+      {adminMode ? (
+        <AdminPanelPage
+          onBack={() => setAdminMode(false)}
+          onDataUpdated={() => {
+            loadBuildings();
+            loadApartments();
+          }}
+        />
+      ) : detailApartment ? (
         <ApartmentDetailPage
           apartment={detailApartment}
           building={buildings.find((b) => b.id === detailApartment.building_id) || activeBuilding}
