@@ -59,8 +59,11 @@ describe('Verificación de Mitigaciones de Seguridad (PR 2 — Estado Endurecido
   });
 
   it('[MITIGADO-06] API6: Rechaza solicitudes sobre departamentos vendidos o con datos inválidos', async () => {
+    const soldList = await request(app).get('/api/apartments?status=vendido');
+    const soldId = soldList.body.data[0].id;
+
     const soldRes = await request(app).post('/api/inquiries').send({
-      apartmentId: 4,
+      apartmentId: soldId,
       buyerName: 'Comprador Prueba',
       buyerEmail: 'comprador@ejemplo.pe',
       buyerPhone: '+51 999888777',
