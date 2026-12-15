@@ -56,7 +56,7 @@ jobs:
   cd:
     name: CD — Build & Push AWS ECR + Deploy Kubernetes (EKS)
     needs: ci
-    timeout-minutes: 10
+    timeout-minutes: 30
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/developer'))
     runs-on: ubuntu-latest
 
@@ -93,9 +93,25 @@ jobs:
           docker push "$ECR_REGISTRY/$ECR_FRONTEND_REPO:$IMAGE_TAG"
           docker push "$ECR_REGISTRY/$ECR_FRONTEND_REPO:latest"
 
-      - name: Configurar kubeconfig de Amazon EKS
+      - name: Asegurar clúster EKS (t3.small) y configurar kubeconfig
+        env:
+          CLUSTER_NAME: ${{ secrets.EKS_CLUSTER_NAME }}
         run: |
-          aws eks update-kubeconfig --region "$AWS_REGION" --name "${{ secrets.EKS_CLUSTER_NAME }}"
+          if ! aws eks describe-cluster --name "$CLUSTER_NAME" --region "$AWS_REGION" >/dev/null 2>&1; then
+            echo "Clúster $CLUSTER_NAME no encontrado. Creando clúster EKS con nodos t3.small..."
+            curl --silent --location "https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_Linux_amd64.tar.gz" | tar xz -C /tmp
+            sudo mv /tmp/eksctl /usr/local/bin
+            eksctl create cluster \
+              --name "$CLUSTER_NAME" \
+              --region "$AWS_REGION" \
+              --nodegroup-name inmogeo-nodes \
+              --node-type t3.small \
+              --nodes 2 \
+              --nodes-min 1 \
+              --nodes-max 2 \
+              --managed
+          fi
+          aws eks update-kubeconfig --region "$AWS_REGION" --name "$CLUSTER_NAME"
 
       - name: Desplegar manifiestos y secretos en Kubernetes
         env:

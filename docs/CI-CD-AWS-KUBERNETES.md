@@ -10,7 +10,8 @@ El flujo definido en [.github/workflows/ci-cd.yml](../.github/workflows/ci-cd.ym
 2. **Despliegue Continuo (`cd`):** Se ejecuta automáticamente al hacer `merge` / `push` a `main` o `developer`:
    - Crea (si no existen) los repositorios en **Amazon ECR** (`inmogeo-backend` e `inmogeo-frontend`) con escaneo de vulnerabilidades `scanOnPush=true`.
    - Construye y sube las imágenes Docker etiquetadas con `GITHUB_SHA` y `latest`.
-   - Actualiza los secretos en Kubernetes (`inmogeo-secrets`) y despliega `k8s/postgres.yaml`, `k8s/backend.yaml` y `k8s/frontend.yaml` sobre **Amazon EKS**, verificando el `rollout status`.
+   - Si el clúster `EKS_CLUSTER_NAME` aún no existe, el workflow lo crea automáticamente con `eksctl` (`t3.small`, 2 nodos).
+   - Actualiza los secretos en Kubernetes (`inmogeo-secrets`) y despliega `k8s/postgres.yaml`, `k8s/backend.yaml` y `k8s/frontend.yaml` sobre **Amazon EKS**, verificando el `rollout status` (timeout `90s` por servicio).
 
 ---
 
