@@ -1,31 +1,34 @@
-# Reporte de Mitigaciones OWASP Top 10 (PR 2)
+# Reporte Técnico de Mitigaciones OWASP Top 10 (PR 2)
 
-**Proyecto:** InmoGeo — Plataforma de Venta de Departamentos  
+**Proyecto:** InmoGeo — Plataforma de Venta de Departamentos (Tingo María, Perú)  
+**Rama evaluada:** `pr-2-mitigaciones`  
 **Fecha:** 2026-12-15  
-**Rama:** `pr-2-mitigaciones`
 
 ---
 
-## 1. Cobertura Completa OWASP Top 10 (2021)
+## 1. Protocolo, Alcance y Verificación
+Se aplicaron las remediaciones correspondientes a los hallazgos del PR 1 ([security-audit-evidences.md](./security-audit-evidences.md)) cubriendo las **10 categorías de OWASP Top 10 (2021)** y **OWASP API Security Top 10 (2023)** sobre la Arquitectura Hexagonal del backend (`domain/`, `application/`, `infrastructure/`).
 
-| Categoría OWASP Top 10 | Riesgo / Hallazgo Evaluado | Control Implementado | Evidencia Verificada | Estado |
-|---|---|---|---|---|
-| **A01:2021** Broken Access Control | Exposición pública de PII en `GET /api/inquiries` | Control por `X-Admin-Key` + enmascaramiento `maskBuyerEmail()` en dominio | `security-audit.test.ts` (`401` sin clave, `200` enmascarado) | **Mitigado** |
-| **A02:2021** Cryptographic Failures | Almacenamiento en caché de respuestas con PII | Cabecera `Cache-Control: no-store` en `/api/inquiries` | `security-audit.test.ts` verifica `no-store` | **Mitigado** |
-| **A03:2021** Injection | Parámetros y cuerpos sin validación estricta | Validación `zod` en frontera HTTP + SQL parametrizado (`?` / `$1`) | `security-audit.test.ts` (`400 Bad Request` en `minPrice=-5000` e IDs inválidos) | **Mitigado** |
-| **A04:2021** Insecure Design | Reservas sobre unidades `vendido` o ya `reservado` | `ApartmentPolicy.assertAllowsInquiry()` en dominio (`409 Conflict`) | `security-audit.test.ts` (`409` en unidad vendida) + `app.test.ts` | **Mitigado** |
-| **A05:2021** Security Misconfiguration | Sin `helmet`, CORS `*`, `X-Powered-By` y fuga de `stack` | `helmet`, CORS lista blanca (`ALLOWED_ORIGINS`), `x-powered-by` off, `500` genérico | `security-audit.test.ts` (`nosniff`, `SAMEORIGIN`, `CSP`, sin `stack`) | **Mitigado** |
-| **A06:2021** Vulnerable Components | Dependencias de terceros desactualizadas | Auditoría `npm audit --omit=dev` en `backend/` y `frontend/` | **0 vulnerabilidades** en producción (`backend` y `frontend`) | **Verificado** |
-| **A07:2021** Identification & Auth Failures | Comparación de clave administrativa vulnerable a *timing* | Comparación en tiempo constante con `crypto.timingSafeEqual` | `safeCompareKeys()` en `createHttpApp.ts` | **Mitigado** |
-| **A08:2021** Software & Data Integrity | Payloads JSON malformados o sobredimensionados | `express.json({ limit: '16kb', strict: true })` + validación `zod` | Configurado en `createHttpApp.ts` | **Mitigado** |
-| **A09:2021** Security Logging & Monitoring | Falta de trazabilidad ante accesos no autorizados o errores | `logSecurityEvent()` en JSON estructurado (sin registrar PII) | Eventos `UNAUTHORIZED_INQUIRIES_ACCESS` y `UNHANDLED_SERVER_ERROR` | **Mitigado** |
-| **A10:2021** Server-Side Request Forgery (SSRF) | Peticiones salientes manipulables por el usuario | La API no realiza peticiones HTTP salientes con URLs de entrada | Revisión arquitectónica en `infrastructure/` | **Verificado** |
+- **Suite automatizada:** `cd backend && npm test` (`vitest run`) — **13/13 pruebas aprobadas** (6 funcionales + 7 de seguridad).
+- **Auditoría de dependencias:** `npm audit --omit=dev` en `backend/` y `frontend/` — **0 vulnerabilidades**.
+- **Reporte externo OWASP ZAP:** Aún pendiente de ejecución manual en tu entorno Docker siguiendo [zap-baseline-guide.md](./zap-baseline-guide.md) para generar `docs/zap-report-pr2-api.html`.
 
 ---
 
-## 2. Verificación Automatizada
-- `backend`: `vitest run` (**13/13 pruebas aprobadas**) y `tsc` sin errores.
-- `frontend`: `tsc -b && vite build` sin errores.
-- `npm audit --omit=dev`: **0 vulnerabilidades** en `backend/` y `frontend/`.
-- `python harness/check.py`: **7/7 funcionalidades válidas**.
-- Reporte pasivo complementario con OWASP ZAP: ver [zap-baseline-guide.md](./zap-baseline-guide.md).
+## 2. Tabla Detallada de Pruebas, Valores Probados y Soluciones Implementadas
+
+| ID | Categoría OWASP | Qué Exige la Regla | Endpoint y Valores Probados | Solución Implementada | Resultado Verificado (PR 2) |
+|---|---|---|---|---|---|
+| **MITIGADO-01** | `A05:2021` | Enviar cabeceras defensivas (`CSP`, `X-Frame-Options`, `nosniff`) y ocultar tecnología del servidor. | `GET /api/health` | Middleware `helmet()` con CSP explícito (`img-src 'self' data: https://*.tile.openstreetmap.org`) y `app.disable('x-powered-by')`. | `200 OK`, `x-content-type-options: nosniff`, `x-frame-options: SAMEORIGIN`, `content-security-policy` presente, `x-powered-by: undefined`. |
+| **MITIGADO-02** | `A05:2021` | Permitir CORS únicamente desde orígenes confiables en lista blanca. | `GET /api/buildings` con `Origin: https://sitio-no-autorizado.example` vs `Origin: http://localhost:5173` | `cors()` con callback que valida contra `ALLOWED_ORIGINS` y restringe métodos a `GET, POST`. | Origen externo **no recibe** `access-control-allow-origin`; `http://localhost:5173` sí es permitido. |
+| **MITIGADO-03** | `A03:2021` / `API3:2023` | Validar tipo, rango y formato de toda entrada antes de procesarla; parametrizar SQL. | `GET /api/apartments?minPrice=-5000`, `GET /api/buildings/abc`, `minPrice=500000&maxPrice=100000` | Esquemas `zod` (`positiveIntSchema`, `apartmentQuerySchema`, `inquiryBodySchema`) + SQL parametrizado. | Todos los casos inválidos responden **`400 Bad Request`** con detalle de campo. |
+| **MITIGADO-04** | `A05:2021` / `A09:2021` | Nunca exponer `stack` ni detalles internos; registrar eventos de seguridad sin PII. | `GET /api/debug-error` | Middleware centralizado de errores + `logSecurityEvent()` en JSON estructurado. | Responde `500` con `{ "error": "Error interno del servidor" }` y **`stack: undefined`**. |
+| **MITIGADO-05** | `A01:2021` / `A02:2021` / `A07:2021` | Proteger acceso a PII con autenticación segura, tiempo constante y sin caché HTTP. | `GET /api/inquiries` sin clave vs `X-Admin-Key: inmogeo-admin-2026` | `safeCompareKeys()` (`crypto.timingSafeEqual`), `Cache-Control: no-store` y `maskBuyerEmail()`. | Sin clave devuelve **`401`**; con clave devuelve `200`, `cache-control: no-store`, correo `ca***@ejemplo.pe` y sin `buyer_phone`. |
+| **MITIGADO-06** | `A04:2021` / `API6:2023` | Garantizar invariantes de negocio en reservas y rechazar datos inválidos. | `POST /api/inquiries` sobre unidad `vendido`, sobre `id: 9999`, y con `buyerEmail: "correo-invalido"`, `buyerPhone: "123"` | `ApartmentPolicy.assertAllowsInquiry()` en dominio + `inquiryBodySchema` (`zod`). | Unidad `vendido` devuelve **`409 Conflict`**; inexistente **`404`**; correo/teléfono inválidos **`400`**. |
+| **MITIGADO-07** | `API4:2023` / `A08:2021` | Limitar tasa de solicitudes y tamaño máximo de payload JSON. | `GET /api/buildings` y `POST /api/inquiries` | `express-rate-limit` (`500 req/15m` lectura, `15 req/15m` reservas) + `express.json({ limit: '16kb', strict: true })`. | Cabeceras `ratelimit-limit` y `ratelimit-remaining` activas en respuestas. |
+
+---
+
+## 3. Cobertura Adicional OWASP Top 10 (A06 y A10)
+- **`A06:2021` (Componentes Vulnerables):** Ejecución de `npm audit --omit=dev` en `backend/` y `frontend/` con resultado **0 vulnerabilidades** en producción.
+- **`A10:2021` (SSRF):** La arquitectura del backend no realiza llamadas HTTP salientes usando URLs provistas por el usuario; todas las consultas externas de mapas ocurren únicamente desde el navegador hacia OpenStreetMap.
