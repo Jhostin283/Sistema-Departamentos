@@ -125,3 +125,42 @@ python harness/check.py
 - `main` / `developer`: Ramas base del proyecto.
 - `pr-1-evidencias`: Primera entrega con la aplicación funcional y evidencias de auditoría OWASP (`docs/security-audit-evidences.md`).
 - `pr-2-mitigaciones`: Segunda entrega con mitigaciones de seguridad, Arquitectura Hexagonal, PostgreSQL dockerizado y harness completo.
+
+---
+
+## 8. Guía de Evidencias e Imágenes de Pentesting (PR 1 y PR 2)
+
+Guarda las capturas de pantalla en `docs/evidencias-capturas/` organizadas por rama/entrega:
+
+```text
+docs/evidencias-capturas/
+├── pr1/   # Estado inicial vulnerable + auditoría OWASP
+└── pr2/   # Estado mitigado + verificación limpia
+```
+
+### Evidencias para PR 1 (`docs/evidencias-capturas/pr1/`)
+| Archivo | Qué debe mostrar la captura | Prueba / Hallazgo asociado |
+|---|---|---|
+| `01-zap-pr1-api.png` | Reporte `docs/zap/zap-report-pr1-api.html` en el navegador mostrando alertas iniciales de la API. | OWASP ZAP Baseline (`:4000`) |
+| `02-zap-pr1-web.png` | Reporte `docs/zap/zap-report-pr1-web.html` mostrando alertas iniciales del Frontend. | OWASP ZAP Baseline (`:5173`) |
+| `03-headers-cors-pr1.png` | DevTools (*Network*) en `GET /api/buildings` mostrando `Access-Control-Allow-Origin: *` y ausencia de cabeceras de seguridad. | `HALLAZGO-01`, `HALLAZGO-02` (`A05:2021`) |
+| `04-stack-trace-pr1.png` | Respuesta JSON de `GET http://localhost:4000/api/debug-error` exponiendo el `stack` interno. | `HALLAZGO-04` (`A05:2021`) |
+| `05-pii-sin-auth-pr1.png` | Respuesta de `GET http://localhost:4000/api/inquiries` sin cabecera de autorización exponiendo correos y teléfonos. | `HALLAZGO-05` (`A01:2021`) |
+| `06-vitest-auditoria-pr1.png` | Terminal ejecutando `cd backend && npm test` en `pr-1-evidencias` (12/12 pruebas de auditoría). | Suite `security-audit.test.ts` |
+
+### Evidencias para PR 2 (`docs/evidencias-capturas/pr2/`)
+| Archivo | Qué debe mostrar la captura | Prueba / Mitigación asociada |
+|---|---|---|
+| `01-zap-pr2-api-limpio.png` | Reporte `docs/zap/zap-report-pr2-api.html` mostrando **0 High / 0 Medium / 0 Low**. | `MITIGADO-01`, `MITIGADO-02`, `MITIGADO-05` |
+| `02-zap-pr2-web-limpio.png` | Reporte `docs/zap/zap-report-pr2-web.html` mostrando CSP endurecida, `COOP/COEP/CORP` y `Permissions-Policy`. | Hardening Nginx (`frontend/nginx.conf`) |
+| `03-headers-seguros-pr2.png` | DevTools (*Network*) mostrando `Content-Security-Policy`, `X-Frame-Options: SAMEORIGIN`, `nosniff`, `Cache-Control: no-store` y `RateLimit-Limit`. | `MITIGADO-01`, `MITIGADO-07` |
+| `04-bloqueos-401-400-409.png` | Pruebas en navegador/Postman/curl mostrando `401` en `/api/inquiries` sin clave, `400` en `minPrice=-5000` y `409` en unidad `vendido`. | `MITIGADO-03`, `MITIGADO-05`, `MITIGADO-06` |
+| `05-vitest-audit-harness-pr2.png` | Terminal mostrando `npm test` (**13/13**), `npm audit --omit=dev` (**0 vulnerabilidades**) y `python harness/check.py` (**7/7 válidas**). | `A06:2021` + Harness Anthropic |
+| `06-docker-compose-ps.png` | Terminal ejecutando `docker compose ps` con los 3 contenedores activos (`inmogeo-db`, `inmogeo-backend`, `inmogeo-frontend`). | Arquitectura Dockerizada |
+| `07-portal-tingo-maria.png` | Portal web en `http://localhost:5173` mostrando mapa de Tingo María, precios en `S/`, galería de ambientes y formulario lateral de reserva por día. | `FEAT-01` a `FEAT-05` |
+
+### Cómo incrustarlas en el README o en la descripción del PR
+```markdown
+![Reporte OWASP ZAP PR 2](docs/evidencias-capturas/pr2/01-zap-pr2-api-limpio.png)
+![Pruebas Vitest y Harness](docs/evidencias-capturas/pr2/05-vitest-audit-harness-pr2.png)
+```
