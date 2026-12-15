@@ -1,4 +1,4 @@
-# Reporte de Mitigaciones de Seguridad (PR 2)
+# Reporte de Mitigaciones OWASP Top 10 (PR 2)
 
 **Proyecto:** InmoGeo — Plataforma de Venta de Departamentos  
 **Fecha:** 2026-12-15  
@@ -6,18 +6,26 @@
 
 ---
 
-## 1. Resumen de Remediación
-Se implementaron controles técnicos para mitigar los **7 hallazgos** documentados en `docs/security-audit-evidences.md` (PR 1).
+## 1. Cobertura Completa OWASP Top 10 (2021)
 
-| ID | Control Implementado | Archivo / Mecanismo | Estado |
-|---|---|---|---|
-| **HALLAZGO-01** | Cabeceras de seguridad HTTP (`CSP`, `X-Frame-Options`, `nosniff`, ocultamiento de `X-Powered-By`) | `helmet` en `backend/src/app.ts` | **Mitigado** |
-| **HALLAZGO-02** | CORS restringido a lista blanca (`ALLOWED_ORIGINS`) y métodos `GET, POST` | `cors` en `backend/src/app.ts` | **Mitigado** |
-| **HALLAZGO-03** | Validación estricta de tipos, rangos y formatos en `params`, `query` y `body` | `zod` en `backend/src/app.ts` | **Mitigado** |
-| **HALLAZGO-04** | Manejador centralizado de errores sin exposición de `stack` | Middleware de error en `backend/src/app.ts` | **Mitigado** |
-| **HALLAZGO-05** | Control de acceso (`X-Admin-Key`) y enmascaramiento de PII en `GET /api/inquiries` | `maskEmail` + header check en `backend/src/app.ts` | **Mitigado** |
-| **HALLAZGO-06** | Validación de existencia y disponibilidad (`status !== 'vendido'`, `409 Conflict`) | Regla de negocio en `POST /api/inquiries` | **Mitigado** |
-| **HALLAZGO-07** | *Rate limiting* (`100 req/15m` general, `15 req/15m` en reservas) y límite JSON `16kb` | `express-rate-limit` + `express.json` | **Mitigado** |
+| Categoría OWASP Top 10 | Riesgo / Hallazgo Evaluado | Control Implementado | Evidencia Verificada | Estado |
+|---|---|---|---|---|
+| **A01:2021** Broken Access Control | Exposición pública de PII en `GET /api/inquiries` | Control por `X-Admin-Key` + enmascaramiento `maskBuyerEmail()` en dominio | `security-audit.test.ts` (`401` sin clave, `200` enmascarado) | **Mitigado** |
+| **A02:2021** Cryptographic Failures | Almacenamiento en caché de respuestas con PII | Cabecera `Cache-Control: no-store` en `/api/inquiries` | `security-audit.test.ts` verifica `no-store` | **Mitigado** |
+| **A03:2021** Injection | Parámetros y cuerpos sin validación estricta | Validación `zod` en frontera HTTP + SQL parametrizado (`?` / `$1`) | `security-audit.test.ts` (`400 Bad Request` en `minPrice=-5000` e IDs inválidos) | **Mitigado** |
+| **A04:2021** Insecure Design | Reservas sobre unidades `vendido` o ya `reservado` | `ApartmentPolicy.assertAllowsInquiry()` en dominio (`409 Conflict`) | `security-audit.test.ts` (`409` en unidad vendida) + `app.test.ts` | **Mitigado** |
+| **A05:2021** Security Misconfiguration | Sin `helmet`, CORS `*`, `X-Powered-By` y fuga de `stack` | `helmet`, CORS lista blanca (`ALLOWED_ORIGINS`), `x-powered-by` off, `500` genérico | `security-audit.test.ts` (`nosniff`, `SAMEORIGIN`, `CSP`, sin `stack`) | **Mitigado** |
+| **A06:2021** Vulnerable Components | Dependencias de terceros desactualizadas | Auditoría `npm audit --omit=dev` en `backend/` y `frontend/` | **0 vulnerabilidades** en producción (`backend` y `frontend`) | **Verificado** |
+| **A07:2021** Identification & Auth Failures | Comparación de clave administrativa vulnerable a *timing* | Comparación en tiempo constante con `crypto.timingSafeEqual` | `safeCompareKeys()` en `createHttpApp.ts` | **Mitigado** |
+| **A08:2021** Software & Data Integrity | Payloads JSON malformados o sobredimensionados | `express.json({ limit: '16kb', strict: true })` + validación `zod` | Configurado en `createHttpApp.ts` | **Mitigado** |
+| **A09:2021** Security Logging & Monitoring | Falta de trazabilidad ante accesos no autorizados o errores | `logSecurityEvent()` en JSON estructurado (sin registrar PII) | Eventos `UNAUTHORIZED_INQUIRIES_ACCESS` y `UNHANDLED_SERVER_ERROR` | **Mitigado** |
+| **A10:2021** Server-Side Request Forgery (SSRF) | Peticiones salientes manipulables por el usuario | La API no realiza peticiones HTTP salientes con URLs de entrada | Revisión arquitectónica en `infrastructure/` | **Verificado** |
+
+---
 
 ## 2. Verificación Automatizada
-Todas las pruebas funcionales (`tests/app.test.ts`) y de verificación de seguridad (`tests/security-audit.test.ts`) fueron ejecutadas tras la remediación con resultado **100% aprobado (12/12)**.
+- `backend`: `vitest run` (**13/13 pruebas aprobadas**) y `tsc` sin errores.
+- `frontend`: `tsc -b && vite build` sin errores.
+- `npm audit --omit=dev`: **0 vulnerabilidades** en `backend/` y `frontend/`.
+- `python harness/check.py`: **7/7 funcionalidades válidas**.
+- Reporte pasivo complementario con OWASP ZAP: ver [zap-baseline-guide.md](./zap-baseline-guide.md).

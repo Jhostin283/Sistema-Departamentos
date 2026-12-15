@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -52,6 +53,27 @@ const inquiryBodySchema = z.object({
   notes: z.string().trim().max(500).optional().nullable(),
 });
 
+function safeCompareKeys(expected: string, provided: string): boolean {
+  const a = Buffer.from(expected, 'utf8');
+  const b = Buffer.from(provided, 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+function logSecurityEvent(event: string, req: Request, detail?: string): void {
+  if (process.env.NODE_ENV === 'test') return;
+  console.warn(
+    JSON.stringify({
+      level: 'security',
+      event,
+      method: req.method,
+      path: req.path,
+      detail,
+      timestamp: new Date().toISOString(),
+    })
+  );
+}
+
 export function createHttpApp(deps: HttpAppDependencies) {
   const app = express();
   app.disable('x-powered-by');
@@ -85,7 +107,7 @@ export function createHttpApp(deps: HttpAppDependencies) {
     })
   );
 
-  app.use(express.json({ limit: '16kb' }));
+  app.use(express.json({ limit: '16kb', strict: true }));
 
   const apiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -175,10 +197,12 @@ export function createHttpApp(deps: HttpAppDependencies) {
 
   app.get('/api/inquiries', async (req: Request, res: Response, next: NextFunction) => {
     try {
+      res.setHeader('Cache-Control', 'no-store');
       const adminKey = process.env.ADMIN_API_KEY || 'inmogeo-admin-2026';
-      const providedKey = req.header('X-Admin-Key');
+      const providedKey = req.header('X-Admin-Key') || '';
 
-      if (!providedKey || providedKey !== adminKey) {
+      if (!providedKey || !safeCompareKeys(adminKey, providedKey)) {
+        logSecurityEvent('UNAUTHORIZED_INQUIRIES_ACCESS', req);
         res.status(401).json({ error: 'No autorizado para consultar datos de compradores' });
         return;
       }
@@ -194,11 +218,12 @@ export function createHttpApp(deps: HttpAppDependencies) {
     throw new Error('Error interno simulado de base de datos');
   });
 
-  app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof DomainError) {
       res.status(err.statusCode).json({ error: err.message });
       return;
     }
+    logSecurityEvent('UNHANDLED_SERVER_ERROR', req, err.name);
     res.status(500).json({ error: 'Error interno del servidor' });
   });
 

@@ -54,6 +54,7 @@ describe('Verificación de Mitigaciones de Seguridad (PR 2 — Estado Endurecido
       .get('/api/inquiries')
       .set('X-Admin-Key', 'inmogeo-admin-2026');
     expect(auth.status).toBe(200);
+    expect(auth.headers['cache-control']).toBe('no-store');
     expect(auth.body.data[0].buyer_email).toContain('***@');
     expect(auth.body.data[0].buyer_phone).toBeUndefined();
   });
