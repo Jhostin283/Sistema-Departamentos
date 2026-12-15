@@ -1,17 +1,22 @@
-# Funcionalidad: Mitigaciones de Seguridad (PR 2)
+# Funcionalidad: Mitigaciones de Seguridad OWASP (PR 2)
 
-- **Módulo**: `security`
-- **Entregable**: Rama `pr-2-mitigaciones`
+- **ID:** `FEAT-07`
+- **Módulo:** `security`
+- **Entregable:** Rama `pr-2-mitigaciones`
 
-## Controles a Implementar
-1. **Cabeceras de Seguridad**: Integrar `helmet` con políticas seguras (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, CSP).
-2. **CORS Restrictivo**: Lista blanca de orígenes permitidos configurable vía `ALLOWED_ORIGINS`.
-3. **Validación con Zod**: Esquemas estrictos para `params`, `query` y `body` en todos los endpoints, devolviendo `400 Bad Request` ante entradas inválidas.
-4. **Manejo Seguro de Errores**: Middleware centralizado que oculta `stack` y detalles internos en respuestas HTTP.
-5. **Protección de PII**: En `GET /api/inquiries`, requerir cabecera de administrador (`X-Admin-Key`) o enmascarar correo/teléfono en respuestas públicas.
-6. **Rate Limiting y Límite de Payload**: `express-rate-limit` en `/api/` (y límite más estricto en `POST /api/inquiries`) + `express.json({ limit: '16kb' })`.
-7. **Validación de Negocio**: Bloquear `POST /api/inquiries` cuando el departamento esté `vendido` o no exista (`409 Conflict` / `404 Not Found`), y evitar valores negativos o fuera de rango en filtros.
+## 1. Descripción
+Endurecimiento completo de la API REST para remediar los 7 hallazgos identificados en `FEAT-06`, manteniendo la Arquitectura Hexagonal y la compatibilidad con el frontend y PostgreSQL dockerizado.
 
-## Criterios de Aceptación
-- Todas las pruebas de seguridad y funcionales pasan al 100%.
-- `npm audit` sin vulnerabilidades críticas/altas en dependencias de producción.
+## 2. Controles Implementados
+1. **Helmet (`A05:2021`):** `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Content-Security-Policy` y desactivación de `X-Powered-By`.
+2. **CORS Restrictivo (`A05:2021`):** Lista blanca configurable en `ALLOWED_ORIGINS` (por defecto `http://localhost:5173,http://localhost:80`).
+3. **Validación Zod (`A03:2021` / `API3:2023`):** Esquemas estrictos en `params`, `query` y `body`.
+4. **Manejo Seguro de Errores (`A05:2021`):** Respuesta genérica `500` sin `stack` ni detalles SQL.
+5. **Protección de PII (`A01:2021`):** Autenticación por `X-Admin-Key` y enmascaramiento de correo en `ListInquiriesUseCase`.
+6. **Integridad de Negocio (`API6:2023`):** Bloqueo `409 Conflict` cuando el departamento está `vendido`.
+7. **Rate Limiting y Payload (`API4:2023`):** `express-rate-limit` (`100 req/15m` en `/api`, `15 req/15m` en `POST /api/inquiries`) + `express.json({ limit: '16kb' })`.
+
+## 3. Criterios de Aceptación
+- **CA-01 (Verificación automatizada):** *Dado* el backend endurecido, *cuando* se ejecuta `vitest run`, *entonces* pasan 12/12 pruebas (5 funcionales + 7 de mitigación de seguridad).
+- **CA-02 (Compilación limpia):** *Dado* el código refactorizado en Arquitectura Hexagonal, *cuando* se ejecutan `npm run build` en `backend/` y `frontend/`, *entonces* ambos compilan sin errores.
+- **CA-03 (Reporte de cierre):** *Dado* el PR 2, *cuando* se consulta `docs/security-mitigations-report.md`, *entonces* los 7 hallazgos figuran con estado `Mitigado` y evidencia de prueba.

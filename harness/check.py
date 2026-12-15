@@ -3,6 +3,7 @@
 
 from pathlib import Path
 import json
+import re
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -77,7 +78,7 @@ def main() -> int:
             errors.append(f"{fid}: spec no encontrado ({spec_rel})")
         else:
             spec_text = spec_file.read_text(encoding="utf-8")
-            if "## Criterios de Aceptación" not in spec_text and "## Evidencias Requeridas" not in spec_text:
+            if not re.search(r"^##\s+(?:\d+\.\s+)?(?:Criterios de Aceptación|Evidencias Requeridas)", spec_text, re.MULTILINE):
                 errors.append(f"{fid}: el spec {spec_rel} debe incluir sección de Criterios de Aceptación o Evidencias")
 
         evidence_rel = feat.get("evidence", "")

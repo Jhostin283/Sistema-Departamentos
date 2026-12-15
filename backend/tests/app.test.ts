@@ -3,7 +3,7 @@ import request from 'supertest';
 import { createDatabase } from '../src/db.js';
 import { createApp } from '../src/app.js';
 
-describe('Pruebas funcionales — API InmoGeo', () => {
+describe('Pruebas funcionales — API InmoGeo (Criterios de Aceptación)', () => {
   let app: ReturnType<typeof createApp>;
 
   beforeEach(async () => {
@@ -17,22 +17,31 @@ describe('Pruebas funcionales — API InmoGeo', () => {
     expect(res.body.status).toBe('ok');
   });
 
-  it('GET /api/buildings devuelve edificios con coordenadas geográficas', async () => {
+  it('[FEAT-01] GET /api/buildings devuelve edificios con coordenadas y métricas', async () => {
     const res = await request(app).get('/api/buildings');
     expect(res.status).toBe(200);
     expect(res.body.data.length).toBeGreaterThanOrEqual(4);
     expect(res.body.data[0]).toHaveProperty('latitude');
     expect(res.body.data[0]).toHaveProperty('longitude');
+    expect(res.body.data[0]).toHaveProperty('available_count');
+
+    const filtered = await request(app).get('/api/buildings?district=Miraflores');
+    expect(filtered.status).toBe(200);
+    expect(filtered.body.data.every((b: { district: string }) => b.district === 'Miraflores')).toBe(true);
   });
 
-  it('GET /api/buildings/:id devuelve edificio y sus departamentos', async () => {
+  it('[FEAT-02] GET /api/buildings/:id devuelve edificio, departamentos ordenados y 404 si no existe', async () => {
     const res = await request(app).get('/api/buildings/1');
     expect(res.status).toBe(200);
     expect(res.body.data.name).toContain('Mirador');
+    expect(Array.isArray(res.body.data.amenities)).toBe(true);
     expect(res.body.data.apartments.length).toBeGreaterThan(0);
+
+    const notFound = await request(app).get('/api/buildings/9999');
+    expect(notFound.status).toBe(404);
   });
 
-  it('GET /api/apartments filtra por distrito y dormitorios', async () => {
+  it('[FEAT-04] GET /api/apartments filtra por distrito, dormitorios, texto y valida rangos', async () => {
     const res = await request(app).get('/api/apartments?district=Miraflores&bedrooms=3');
     expect(res.status).toBe(200);
     expect(res.body.data.length).toBeGreaterThan(0);
@@ -40,9 +49,16 @@ describe('Pruebas funcionales — API InmoGeo', () => {
       expect(apt.building_district).toBe('Miraflores');
       expect(apt.bedrooms).toBeGreaterThanOrEqual(3);
     }
+
+    const searchRes = await request(app).get('/api/apartments?search=702');
+    expect(searchRes.status).toBe(200);
+    expect(searchRes.body.data.some((a: { unit_code: string }) => a.unit_code.includes('702'))).toBe(true);
+
+    const badRange = await request(app).get('/api/apartments?minPrice=500000&maxPrice=100000');
+    expect(badRange.status).toBe(400);
   });
 
-  it('POST /api/inquiries registra una solicitud válida', async () => {
+  it('[FEAT-05] POST /api/inquiries registra solicitud válida y devuelve 404 si departamento no existe', async () => {
     const res = await request(app).post('/api/inquiries').send({
       apartmentId: 1,
       buyerName: 'Lucía Paredes',
@@ -52,5 +68,14 @@ describe('Pruebas funcionales — API InmoGeo', () => {
     });
     expect(res.status).toBe(201);
     expect(res.body.data.status).toBe('registrada');
+
+    const missingApt = await request(app).post('/api/inquiries').send({
+      apartmentId: 9999,
+      buyerName: 'Lucía Paredes',
+      buyerEmail: 'lucia@ejemplo.pe',
+      buyerPhone: '+51 988111222',
+      financingType: 'contado',
+    });
+    expect(missingApt.status).toBe(404);
   });
 });
