@@ -1,4 +1,4 @@
-import { Phone, MessageCircle, Shield } from 'lucide-react';
+import { Phone, MessageCircle, Briefcase } from 'lucide-react';
 
 interface NavbarProps {
   districtFilter: string;
@@ -67,7 +67,7 @@ export function Navbar({ districtFilter, onSelectDistrict, totalAvailable, onOpe
             <MessageCircle size={14} /> WhatsApp
           </a>
           <button type="button" className="nav-contact-btn" onClick={onOpenAdmin}>
-            <Shield size={14} /> Admin
+            <Briefcase size={14} /> Portal Asesores
           </button>
         </div>
       </div>
