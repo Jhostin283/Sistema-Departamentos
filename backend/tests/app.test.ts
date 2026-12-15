@@ -25,15 +25,15 @@ describe('Pruebas funcionales — API InmoGeo (Criterios de Aceptación)', () =>
     expect(res.body.data[0]).toHaveProperty('longitude');
     expect(res.body.data[0]).toHaveProperty('available_count');
 
-    const filtered = await request(app).get('/api/buildings?district=Miraflores');
+    const filtered = await request(app).get('/api/buildings?district=Castillo%20Grande');
     expect(filtered.status).toBe(200);
-    expect(filtered.body.data.every((b: { district: string }) => b.district === 'Miraflores')).toBe(true);
+    expect(filtered.body.data.every((b: { district: string }) => b.district === 'Castillo Grande')).toBe(true);
   });
 
   it('[FEAT-02] GET /api/buildings/:id devuelve edificio, departamentos ordenados y 404 si no existe', async () => {
     const res = await request(app).get('/api/buildings/1');
     expect(res.status).toBe(200);
-    expect(res.body.data.name).toContain('Mirador');
+    expect(res.body.data.name).toContain('Alameda');
     expect(Array.isArray(res.body.data.amenities)).toBe(true);
     expect(res.body.data.apartments.length).toBeGreaterThan(0);
 
@@ -42,11 +42,11 @@ describe('Pruebas funcionales — API InmoGeo (Criterios de Aceptación)', () =>
   });
 
   it('[FEAT-04] GET /api/apartments filtra por distrito, dormitorios, texto y valida rangos', async () => {
-    const res = await request(app).get('/api/apartments?district=Miraflores&bedrooms=3');
+    const res = await request(app).get('/api/apartments?district=Castillo%20Grande&bedrooms=3');
     expect(res.status).toBe(200);
     expect(res.body.data.length).toBeGreaterThan(0);
     for (const apt of res.body.data) {
-      expect(apt.building_district).toBe('Miraflores');
+      expect(apt.building_district).toBe('Castillo Grande');
       expect(apt.bedrooms).toBeGreaterThanOrEqual(3);
     }
 

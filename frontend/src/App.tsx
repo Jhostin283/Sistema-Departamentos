@@ -67,11 +67,10 @@ export default function App() {
             onChange={(e) => setSearchText(e.target.value)}
           />
           <select value={districtFilter} onChange={(e) => setDistrictFilter(e.target.value)}>
-            <option value="">Todos los distritos</option>
-            <option value="Miraflores">Miraflores</option>
-            <option value="San Isidro">San Isidro</option>
-            <option value="Barranco">Barranco</option>
-            <option value="Santiago de Surco">Santiago de Surco</option>
+            <option value="">Todas las zonas</option>
+            <option value="Rupa-Rupa (Tingo María)">Rupa-Rupa (Tingo María)</option>
+            <option value="Castillo Grande">Castillo Grande</option>
+            <option value="Mariano Dámaso Beraún">Mariano Dámaso Beraún (Las Palmas)</option>
           </select>
           <select value={bedroomsFilter} onChange={(e) => setBedroomsFilter(e.target.value)}>
             <option value="">Dormitorios (todos)</option>

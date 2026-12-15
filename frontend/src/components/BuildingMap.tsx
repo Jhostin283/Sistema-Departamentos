@@ -32,7 +32,7 @@ export function BuildingMap({ buildings, selectedBuildingId, onSelectBuilding }:
   const selected = buildings.find((b) => b.id === selectedBuildingId) ?? buildings[0];
   const center: [number, number] = selected
     ? [selected.latitude, selected.longitude]
-    : [-12.119, -77.028];
+    : [-9.2953, -76.0003];
 
   return (
     <div className="map-wrapper">
