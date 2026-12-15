@@ -10,7 +10,7 @@ El flujo definido en [.github/workflows/ci-cd.yml](../.github/workflows/ci-cd.ym
 2. **Despliegue Continuo (`cd`):** Se ejecuta automáticamente al hacer `merge` / `push` a `main` o `developer`:
    - Crea (si no existen) los repositorios en **Amazon ECR** (`inmogeo-backend` e `inmogeo-frontend`) con escaneo de vulnerabilidades `scanOnPush=true`.
    - Construye y sube las imágenes Docker etiquetadas con `GITHUB_SHA` y `latest`.
-   - Si el clúster `EKS_CLUSTER_NAME` aún no existe, el workflow lo crea automáticamente con `eksctl` (`t3.small`, 2 nodos).
+   - Si el clúster `EKS_CLUSTER_NAME` aún no existe, el workflow lo crea automáticamente con `eksctl` (`--version 1.35`, `--node-type c7i-flex.large`, 2 nodos).
    - Actualiza los secretos en Kubernetes (`inmogeo-secrets`) y despliega `k8s/postgres.yaml`, `k8s/backend.yaml` y `k8s/frontend.yaml` sobre **Amazon EKS**, verificando el `rollout status` (timeout `90s` por servicio).
 
 ---
@@ -32,8 +32,9 @@ En tu repositorio de GitHub: **Settings → Secrets and variables → Actions �
 
 ---
 
-## Recomendación de Instancias en AWS (Evitar bloqueos de 20 min)
-| Opción en AWS | Tipo de Instancia | Mínimo RAM / vCPU | Notas |
-|---|---|---|---|
-| **Amazon EKS** | `t3.small` (o `t3.medium`) | 2 vCPU / 2–4 GB RAM | `t2.micro`/`t3.micro` suele quedarse sin IPs ENI ni RAM para pods de EKS (`Pending`). |
-| **EC2 Free Tier + k3s** | `t2.micro` o `t3.micro` | 1 vCPU / 1 GB RAM | Ideal para Free Tier estricto: `k3s` consume menos RAM y soporta nuestros manifiestos con `replicas: 1` y `resources` acotados. |
+## Configuración Validada para AWS Free Plan (EKS 1.35)
+| Componente | Configuración Aplicada | Motivo |
+|---|---|---|
+| **Amazon EKS** | Versión `1.35` (`us-east-1`) | Versión estándar vigente soportada por EKS. |
+| **Nodos EC2** | `c7i-flex.large` (2 vCPU, 4 GiB RAM) | Elegible para AWS Free Plan (evita bloqueos de `t3.medium` en Auto Scaling). |
+| **Base de Datos** | `postgres:16-alpine` dentro de EKS (`k8s/postgres.yaml`) | Desplegada en el clúster con PVC, sin depender de servicios externos bloqueados. |
