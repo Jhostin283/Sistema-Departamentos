@@ -1,4 +1,12 @@
-import { Apartment, ApartmentStatus, Building, BuildingSummary, FinancingType, Inquiry } from '../entities/RealEstate.js';
+import {
+  Apartment,
+  ApartmentStatus,
+  Building,
+  BuildingSummary,
+  FinancingType,
+  Inquiry,
+  InquiryRequestType,
+} from '../entities/RealEstate.js';
 
 export interface ApartmentSearchFilters {
   buildingId?: number;
@@ -16,6 +24,10 @@ export interface CreateInquiryInput {
   buyerEmail: string;
   buyerPhone: string;
   financingType: FinancingType;
+  requestType: InquiryRequestType;
+  visitDate: string;
+  visitTimeSlot?: string | null;
+  reservationDays?: number | null;
   notes?: string | null;
 }
 
@@ -24,6 +36,14 @@ export interface RealEstateRepository {
   findBuildingById(id: number): Promise<(Building & { apartments: Apartment[] }) | null>;
   findApartments(filters: ApartmentSearchFilters): Promise<Apartment[]>;
   findApartmentById(id: number): Promise<Apartment | null>;
-  createInquiry(input: CreateInquiryInput): Promise<{ id: number; apartmentId: number; status: string }>;
+  updateApartmentStatus(id: number, status: ApartmentStatus): Promise<void>;
+  createInquiry(input: CreateInquiryInput): Promise<{
+    id: number;
+    apartmentId: number;
+    status: string;
+    requestType: InquiryRequestType;
+    visitDate: string;
+    reservationDays?: number | null;
+  }>;
   listInquiries(): Promise<Inquiry[]>;
 }

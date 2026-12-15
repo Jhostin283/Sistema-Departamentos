@@ -1,8 +1,21 @@
-import { useEffect, useState } from 'react';
-import { Building2, MapPin, BedDouble, Bath, Car, Compass, Layers, CheckCircle2 } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  Building2,
+  MapPin,
+  BedDouble,
+  Bath,
+  Car,
+  Compass,
+  Layers,
+  CheckCircle2,
+  FileText,
+  CalendarCheck,
+  Search,
+} from 'lucide-react';
 import { Apartment, Building } from './types';
 import { BuildingMap } from './components/BuildingMap';
 import { InquiryModal } from './components/InquiryModal';
+import { ApartmentDetailModal } from './components/ApartmentDetailModal';
 
 export default function App() {
   const [buildings, setBuildings] = useState<Building[]>([]);
@@ -13,10 +26,11 @@ export default function App() {
   const [statusFilter, setStatusFilter] = useState('');
   const [maxPriceFilter, setMaxPriceFilter] = useState('');
   const [searchText, setSearchText] = useState('');
-  const [selectedApartment, setSelectedApartment] = useState<Apartment | null>(null);
+  const [detailApartment, setDetailApartment] = useState<Apartment | null>(null);
+  const [bookingApartment, setBookingApartment] = useState<Apartment | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  useEffect(() => {
+  const loadBuildings = useCallback(() => {
     const params = new URLSearchParams();
     if (districtFilter) params.set('district', districtFilter);
 
@@ -30,9 +44,9 @@ export default function App() {
         }
       })
       .catch(console.error);
-  }, [districtFilter]);
+  }, [districtFilter, selectedBuildingId]);
 
-  useEffect(() => {
+  const loadApartments = useCallback(() => {
     const params = new URLSearchParams();
     if (selectedBuildingId) params.set('buildingId', String(selectedBuildingId));
     if (districtFilter) params.set('district', districtFilter);
@@ -47,54 +61,89 @@ export default function App() {
       .catch(console.error);
   }, [selectedBuildingId, districtFilter, bedroomsFilter, statusFilter, maxPriceFilter, searchText]);
 
+  useEffect(() => {
+    loadBuildings();
+  }, [loadBuildings]);
+
+  useEffect(() => {
+    loadApartments();
+  }, [loadApartments]);
+
   const activeBuilding = buildings.find((b) => b.id === selectedBuildingId) || null;
+  const totalAvailable = buildings.reduce((acc, b) => acc + (b.available_count ?? 0), 0);
 
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <div className="brand">
-          <Building2 size={26} />
-          <div>
-            <h1>InmoGeo Departamentos</h1>
-            <p>Ubicación geográfica en tiempo real y detalle por edificio</p>
+      <header className="navbar">
+        <div className="navbar-inner">
+          <div className="brand">
+            <div className="brand-icon">
+              <Building2 size={24} />
+            </div>
+            <div>
+              <h1>InmoGeo Tingo María</h1>
+              <p>Portal inmobiliario georreferenciado • Huánuco, Perú</p>
+            </div>
+          </div>
+
+          <div className="nav-stats">
+            <span className="nav-stat-pill">{buildings.length} Proyectos Activos</span>
+            <span className="nav-stat-pill accent">{totalAvailable} Unidades Disponibles</span>
           </div>
         </div>
-        <div className="filters-bar">
-          <input
-            type="search"
-            placeholder="Buscar unidad o edificio..."
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-          />
-          <select value={districtFilter} onChange={(e) => setDistrictFilter(e.target.value)}>
-            <option value="">Todas las zonas</option>
-            <option value="Rupa-Rupa (Tingo María)">Rupa-Rupa (Tingo María)</option>
-            <option value="Castillo Grande">Castillo Grande</option>
-            <option value="Mariano Dámaso Beraún">Mariano Dámaso Beraún (Las Palmas)</option>
-          </select>
-          <select value={bedroomsFilter} onChange={(e) => setBedroomsFilter(e.target.value)}>
-            <option value="">Dormitorios (todos)</option>
-            <option value="1">1+ dorm.</option>
-            <option value="2">2+ dorm.</option>
-            <option value="3">3+ dorm.</option>
-            <option value="4">4+ dorm.</option>
-          </select>
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-            <option value="">Todos los estados</option>
-            <option value="disponible">Disponible</option>
-            <option value="reservado">Reservado</option>
-            <option value="vendido">Vendido</option>
-          </select>
-          <input
-            type="number"
-            min={0}
-            step={10000}
-            placeholder="Precio máx. USD"
-            value={maxPriceFilter}
-            onChange={(e) => setMaxPriceFilter(e.target.value)}
-          />
-        </div>
       </header>
+
+      <section className="hero-search">
+        <div className="hero-inner">
+          <div className="hero-copy">
+            <h2>Encuentra tu departamento ideal en Tingo María</h2>
+            <p>Explora proyectos por ubicación real en el mapa, revisa la cartilla técnica de cada unidad y agenda tu visita o separación por días.</p>
+          </div>
+
+          <div className="search-bar-card">
+            <div className="search-input-wrap">
+              <Search size={16} />
+              <input
+                type="search"
+                placeholder="Buscar unidad (ej. 702-A) o proyecto..."
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+              />
+            </div>
+
+            <select value={districtFilter} onChange={(e) => setDistrictFilter(e.target.value)}>
+              <option value="">Todas las zonas</option>
+              <option value="Rupa-Rupa (Tingo María)">Rupa-Rupa (Tingo María)</option>
+              <option value="Castillo Grande">Castillo Grande</option>
+              <option value="Mariano Dámaso Beraún">Mariano Dámaso Beraún (Las Palmas)</option>
+            </select>
+
+            <select value={bedroomsFilter} onChange={(e) => setBedroomsFilter(e.target.value)}>
+              <option value="">Dormitorios (todos)</option>
+              <option value="1">1+ dormitorios</option>
+              <option value="2">2+ dormitorios</option>
+              <option value="3">3+ dormitorios</option>
+              <option value="4">4+ dormitorios</option>
+            </select>
+
+            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+              <option value="">Todos los estados</option>
+              <option value="disponible">Disponible</option>
+              <option value="reservado">Reservado</option>
+              <option value="vendido">Vendido</option>
+            </select>
+
+            <input
+              type="number"
+              min={0}
+              step={10000}
+              placeholder="Presupuesto máx. (USD)"
+              value={maxPriceFilter}
+              onChange={(e) => setMaxPriceFilter(e.target.value)}
+            />
+          </div>
+        </div>
+      </section>
 
       {toastMessage && (
         <div className="toast-success">
@@ -105,10 +154,10 @@ export default function App() {
       )}
 
       <main className="main-grid">
-        <section className="left-column">
+        <aside className="left-column">
           <div className="panel">
             <div className="panel-header">
-              <h2>Mapa Geográfico de Edificios</h2>
+              <h2>Ubicación Geográfica</h2>
               <span className="badge">{buildings.length} proyectos</span>
             </div>
             <BuildingMap
@@ -119,7 +168,9 @@ export default function App() {
           </div>
 
           <div className="panel">
-            <h3>Proyectos Inmobiliarios</h3>
+            <div className="panel-header">
+              <h3>Proyectos en Tingo María</h3>
+            </div>
             <div className="building-list">
               {buildings.map((b) => (
                 <button
@@ -133,30 +184,35 @@ export default function App() {
                     <span className="pill">{b.district}</span>
                   </div>
                   <p className="muted small">
-                    <MapPin size={13} /> {b.address} ({b.latitude.toFixed(4)}, {b.longitude.toFixed(4)})
+                    <MapPin size={13} /> {b.address}
                   </p>
                   <div className="building-card-meta">
                     <span>{b.total_floors} pisos • Entrega {b.delivery_year}</span>
-                    <span>{b.available_count ?? 0} disponibles</span>
+                    <span className="price-from">
+                      {b.min_price_usd ? `Desde US$ ${b.min_price_usd.toLocaleString('es-PE')}` : 'Consultar'}
+                    </span>
                   </div>
                 </button>
               ))}
             </div>
           </div>
-        </section>
+        </aside>
 
         <section className="right-column">
           {activeBuilding && (
             <div className="panel building-detail-panel">
-              <div className="panel-header">
+              <div className="building-banner-top">
                 <div>
+                  <span className="eyebrow">Proyecto Seleccionado • {activeBuilding.district}</span>
                   <h2>{activeBuilding.name}</h2>
                   <p className="muted">
-                    <MapPin size={14} /> {activeBuilding.address}, {activeBuilding.district}, {activeBuilding.city} •
-                    Coords: {activeBuilding.latitude.toFixed(4)}, {activeBuilding.longitude.toFixed(4)}
+                    <MapPin size={14} /> {activeBuilding.address}, {activeBuilding.city} • Coords: {activeBuilding.latitude.toFixed(4)}, {activeBuilding.longitude.toFixed(4)}
                   </p>
                 </div>
-                <span className="badge">Entrega {activeBuilding.delivery_year}</span>
+                <div className="building-kpi-box">
+                  <span>Disponibles</span>
+                  <strong>{activeBuilding.available_count ?? 0} / {activeBuilding.total_units ?? 0}</strong>
+                </div>
               </div>
               <p className="building-desc">{activeBuilding.description}</p>
               <div className="amenities-list">
@@ -169,7 +225,7 @@ export default function App() {
 
           <div className="panel">
             <div className="panel-header">
-              <h2>Departamentos en el Edificio</h2>
+              <h2>Departamentos del Edificio</h2>
               <span className="badge">{apartments.length} unidades</span>
             </div>
 
@@ -177,47 +233,91 @@ export default function App() {
               <p className="empty-state">No hay departamentos que coincidan con los filtros seleccionados.</p>
             ) : (
               <div className="apartments-grid">
-                {apartments.map((apt) => (
-                  <article key={apt.id} className="apartment-card">
-                    <div className="apt-header">
-                      <div>
-                        <span className="unit-code">Depto {apt.unit_code}</span>
-                        <span className="muted small"> • {apt.tower}</span>
+                {apartments.map((apt) => {
+                  const pricePerM2 = Math.round(apt.price_usd / apt.area_total_m2);
+                  return (
+                    <article key={apt.id} className="apartment-card">
+                      <div className="apt-header">
+                        <div>
+                          <span className="unit-code">Depto {apt.unit_code}</span>
+                          <span className="muted small"> • {apt.tower} • Piso {apt.floor}</span>
+                        </div>
+                        <span className={`status-badge status-${apt.status}`}>{apt.status}</span>
                       </div>
-                      <span className={`status-badge status-${apt.status}`}>{apt.status}</span>
-                    </div>
 
-                    <div className="apt-price">US$ {apt.price_usd.toLocaleString('es-PE')}</div>
+                      <div className="apt-price-row">
+                        <div className="apt-price">US$ {apt.price_usd.toLocaleString('es-PE')}</div>
+                        <span className="price-m2">US$ {pricePerM2.toLocaleString('es-PE')}/m²</span>
+                      </div>
 
-                    <ul className="apt-specs">
-                      <li><Layers size={14} /> Piso {apt.floor} • {apt.area_total_m2} m² totales ({apt.area_covered_m2} m² techados)</li>
-                      <li><BedDouble size={14} /> {apt.bedrooms} dorm. • <Bath size={14} /> {apt.bathrooms} baños • <Car size={14} /> {apt.parking_spots} coch.</li>
-                      <li><Compass size={14} /> Vista {apt.view_type} • Orientación {apt.orientation}</li>
-                    </ul>
+                      <div className="apt-metrics-grid">
+                        <span><Layers size={14} /> {apt.area_total_m2} m²</span>
+                        <span><BedDouble size={14} /> {apt.bedrooms} dorm.</span>
+                        <span><Bath size={14} /> {apt.bathrooms} baños</span>
+                        <span><Car size={14} /> {apt.parking_spots} coch.</span>
+                      </div>
 
-                    <button
-                      type="button"
-                      className="btn-primary full-width"
-                      disabled={apt.status === 'vendido'}
-                      onClick={() => setSelectedApartment(apt)}
-                    >
-                      {apt.status === 'vendido' ? 'Unidad Vendida' : 'Solicitar Compra / Reserva'}
-                    </button>
-                  </article>
-                ))}
+                      <p className="apt-extra-line">
+                        <Compass size={13} /> Vista {apt.view_type} • Orientación {apt.orientation} • Mant. US$ {apt.maintenance_fee_usd}/mes
+                      </p>
+
+                      <div className="apt-actions">
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          onClick={() => setDetailApartment(apt)}
+                        >
+                          <FileText size={15} /> Ver cartilla
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-primary"
+                          disabled={apt.status === 'vendido'}
+                          onClick={() => setBookingApartment(apt)}
+                        >
+                          <CalendarCheck size={15} />
+                          {apt.status === 'vendido' ? 'Vendido' : 'Visitar / Reservar'}
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             )}
           </div>
         </section>
       </main>
 
-      {selectedApartment && (
+      {detailApartment && (
+        <ApartmentDetailModal
+          apartment={detailApartment}
+          building={activeBuilding}
+          onClose={() => setDetailApartment(null)}
+          onReserve={(apt) => {
+            setDetailApartment(null);
+            setBookingApartment(apt);
+          }}
+        />
+      )}
+
+      {bookingApartment && (
         <InquiryModal
-          apartment={selectedApartment}
-          onClose={() => setSelectedApartment(null)}
-          onSuccess={(id) => {
-            setSelectedApartment(null);
-            setToastMessage(`Solicitud #${id} registrada con éxito para el departamento ${selectedApartment.unit_code}.`);
+          apartment={bookingApartment}
+          onClose={() => setBookingApartment(null)}
+          onSuccess={(info) => {
+            const unit = bookingApartment.unit_code;
+            setBookingApartment(null);
+            loadBuildings();
+            loadApartments();
+            if (info.requestType === 'reserva_temporal') {
+              setToastMessage(
+                `Reserva temporal #${info.id} confirmada para el Depto ${unit} por ${info.reservationDays} días desde el ${info.visitDate}.`
+              );
+            } else {
+              setToastMessage(
+                `Visita #${info.id} agendada para el Depto ${unit} el día ${info.visitDate}.`
+              );
+            }
           }}
         />
       )}

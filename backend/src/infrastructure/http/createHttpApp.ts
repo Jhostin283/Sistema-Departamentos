@@ -41,6 +41,14 @@ const inquiryBodySchema = z.object({
     .trim()
     .regex(/^[+\d\s()-]{7,25}$/, 'Formato de teléfono inválido'),
   financingType: z.enum(['contado', 'credito_hipotecario', 'leasing']).default('contado'),
+  requestType: z.enum(['visita', 'reserva_temporal']).default('visita'),
+  visitDate: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha debe tener formato YYYY-MM-DD')
+    .default(() => new Date().toISOString().slice(0, 10)),
+  visitTimeSlot: z.string().trim().max(40).optional().nullable(),
+  reservationDays: z.coerce.number().int().min(1).max(30).optional().nullable(),
   notes: z.string().trim().max(500).optional().nullable(),
 });
 

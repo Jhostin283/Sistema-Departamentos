@@ -30,6 +30,11 @@ export interface Apartment {
   view_type: string;
   orientation: string;
   price_usd: number;
+  maintenance_fee_usd: number;
+  has_balcony: boolean;
+  has_storage: boolean;
+  finishes: string;
+  description: string;
   status: 'disponible' | 'reservado' | 'vendido';
   building_name?: string;
   building_address?: string;

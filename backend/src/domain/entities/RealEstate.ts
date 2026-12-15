@@ -1,5 +1,6 @@
 export type ApartmentStatus = 'disponible' | 'reservado' | 'vendido';
 export type FinancingType = 'contado' | 'credito_hipotecario' | 'leasing';
+export type InquiryRequestType = 'visita' | 'reserva_temporal';
 
 export interface Building {
   id: number;
@@ -37,6 +38,11 @@ export interface Apartment {
   view_type: string;
   orientation: string;
   price_usd: number;
+  maintenance_fee_usd: number;
+  has_balcony: boolean;
+  has_storage: boolean;
+  finishes: string;
+  description: string;
   status: ApartmentStatus;
   building_name?: string;
   building_address?: string;
@@ -52,6 +58,10 @@ export interface Inquiry {
   buyer_email: string;
   buyer_phone?: string;
   financing_type: FinancingType;
+  request_type: InquiryRequestType;
+  visit_date: string;
+  visit_time_slot?: string | null;
+  reservation_days?: number | null;
   notes?: string | null;
   created_at?: string;
   unit_code?: string;

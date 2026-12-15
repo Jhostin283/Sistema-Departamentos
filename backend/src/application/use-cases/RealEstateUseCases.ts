@@ -44,7 +44,17 @@ export class CreateInquiryUseCase {
     if (apartment.status === 'vendido') {
       throw new ConflictError('El departamento ya ha sido vendido y no admite solicitudes');
     }
-    return this.repo.createInquiry(input);
+    if (input.requestType === 'reserva_temporal' && apartment.status === 'reservado') {
+      throw new ConflictError('El departamento ya cuenta con una reserva temporal activa');
+    }
+
+    const created = await this.repo.createInquiry(input);
+
+    if (input.requestType === 'reserva_temporal' && apartment.status === 'disponible') {
+      await this.repo.updateApartmentStatus(apartment.id, 'reservado');
+    }
+
+    return created;
   }
 }
 

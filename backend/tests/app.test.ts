@@ -78,4 +78,24 @@ describe('Pruebas funcionales — API InmoGeo (Criterios de Aceptación)', () =>
     });
     expect(missingApt.status).toBe(404);
   });
+
+  it('[FEAT-05] POST /api/inquiries permite reserva temporal por días y actualiza estado a reservado', async () => {
+    const res = await request(app).post('/api/inquiries').send({
+      apartmentId: 2,
+      buyerName: 'Andrea Torres',
+      buyerEmail: 'andrea@ejemplo.pe',
+      buyerPhone: '+51 944333222',
+      financingType: 'credito_hipotecario',
+      requestType: 'reserva_temporal',
+      visitDate: '2026-12-20',
+      reservationDays: 7,
+    });
+    expect(res.status).toBe(201);
+    expect(res.body.data.requestType).toBe('reserva_temporal');
+    expect(res.body.data.reservationDays).toBe(7);
+
+    const bldRes = await request(app).get('/api/buildings/1');
+    const updatedApt = bldRes.body.data.apartments.find((a: { id: number }) => a.id === 2);
+    expect(updatedApt.status).toBe('reservado');
+  });
 });

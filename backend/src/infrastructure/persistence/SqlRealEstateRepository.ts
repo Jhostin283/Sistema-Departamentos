@@ -1,10 +1,18 @@
 import { DbClient } from '../../db.js';
-import { Apartment, Building, BuildingSummary, Inquiry } from '../../domain/entities/RealEstate.js';
+import { Apartment, ApartmentStatus, Building, BuildingSummary, Inquiry } from '../../domain/entities/RealEstate.js';
 import {
   ApartmentSearchFilters,
   CreateInquiryInput,
   RealEstateRepository,
 } from '../../domain/ports/RealEstateRepository.js';
+
+function mapApartmentRow(row: Record<string, unknown>): Apartment {
+  return {
+    ...(row as unknown as Apartment),
+    has_balcony: Boolean(row.has_balcony),
+    has_storage: Boolean(row.has_storage),
+  };
+}
 
 export class SqlRealEstateRepository implements RealEstateRepository {
   constructor(private readonly db: DbClient) {}
@@ -41,7 +49,7 @@ export class SqlRealEstateRepository implements RealEstateRepository {
       return null;
     }
 
-    const apartments = await this.db.query<Apartment>(
+    const aptRows = await this.db.query(
       'SELECT * FROM apartments WHERE building_id = ? ORDER BY floor ASC, unit_code ASC',
       [id]
     );
@@ -49,7 +57,7 @@ export class SqlRealEstateRepository implements RealEstateRepository {
     return {
       ...(building as unknown as Building),
       amenities: JSON.parse(String(building.amenities || '[]')),
-      apartments,
+      apartments: aptRows.map(mapApartmentRow),
     };
   }
 
@@ -97,31 +105,51 @@ export class SqlRealEstateRepository implements RealEstateRepository {
       ORDER BY b.id ASC, a.floor ASC, a.unit_code ASC
     `;
 
-    return this.db.query<Apartment>(sql, params);
+    const rows = await this.db.query(sql, params);
+    return rows.map(mapApartmentRow);
   }
 
   async findApartmentById(id: number): Promise<Apartment | null> {
-    const row = await this.db.queryOne<Apartment>('SELECT * FROM apartments WHERE id = ?', [id]);
-    return row ?? null;
+    const row = await this.db.queryOne('SELECT * FROM apartments WHERE id = ?', [id]);
+    return row ? mapApartmentRow(row) : null;
   }
 
-  async createInquiry(input: CreateInquiryInput): Promise<{ id: number; apartmentId: number; status: string }> {
+  async updateApartmentStatus(id: number, status: ApartmentStatus): Promise<void> {
+    await this.db.execute('UPDATE apartments SET status = ? WHERE id = ?', [status, id]);
+  }
+
+  async createInquiry(input: CreateInquiryInput) {
     const result = await this.db.execute(
-      `INSERT INTO inquiries (apartment_id, buyer_name, buyer_email, buyer_phone, financing_type, notes)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [input.apartmentId, input.buyerName, input.buyerEmail, input.buyerPhone, input.financingType, input.notes ?? null]
+      `INSERT INTO inquiries (apartment_id, buyer_name, buyer_email, buyer_phone, financing_type, request_type, visit_date, visit_time_slot, reservation_days, notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        input.apartmentId,
+        input.buyerName,
+        input.buyerEmail,
+        input.buyerPhone,
+        input.financingType,
+        input.requestType,
+        input.visitDate,
+        input.visitTimeSlot ?? null,
+        input.reservationDays ?? null,
+        input.notes ?? null,
+      ]
     );
 
     return {
       id: Number(result.lastInsertRowid),
       apartmentId: input.apartmentId,
       status: 'registrada',
+      requestType: input.requestType,
+      visitDate: input.visitDate,
+      reservationDays: input.reservationDays ?? null,
     };
   }
 
   async listInquiries(): Promise<Inquiry[]> {
     return this.db.query<Inquiry>(
-      `SELECT i.id, i.apartment_id, i.buyer_name, i.buyer_email, i.financing_type, i.created_at,
+      `SELECT i.id, i.apartment_id, i.buyer_name, i.buyer_email, i.financing_type,
+              i.request_type, i.visit_date, i.visit_time_slot, i.reservation_days, i.created_at,
               a.unit_code, b.name as building_name
        FROM inquiries i
        JOIN apartments a ON a.id = i.apartment_id
