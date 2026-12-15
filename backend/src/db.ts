@@ -102,6 +102,16 @@ async function createPostgresDatabase(connectionString: string): Promise<DbClien
       notes TEXT,
       created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     );
+
+    ALTER TABLE apartments ADD COLUMN IF NOT EXISTS maintenance_fee_usd DOUBLE PRECISION NOT NULL DEFAULT 180;
+    ALTER TABLE apartments ADD COLUMN IF NOT EXISTS has_balcony INTEGER NOT NULL DEFAULT 1;
+    ALTER TABLE apartments ADD COLUMN IF NOT EXISTS has_storage INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE apartments ADD COLUMN IF NOT EXISTS finishes TEXT NOT NULL DEFAULT '';
+    ALTER TABLE apartments ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT '';
+    ALTER TABLE inquiries ADD COLUMN IF NOT EXISTS request_type TEXT NOT NULL DEFAULT 'visita';
+    ALTER TABLE inquiries ADD COLUMN IF NOT EXISTS visit_date TEXT NOT NULL DEFAULT '';
+    ALTER TABLE inquiries ADD COLUMN IF NOT EXISTS visit_time_slot TEXT;
+    ALTER TABLE inquiries ADD COLUMN IF NOT EXISTS reservation_days INTEGER;
   `);
 
   const client: DbClient = {
