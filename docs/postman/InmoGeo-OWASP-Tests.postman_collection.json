@@ -103,6 +103,20 @@
         },
         "url": "{{baseUrl}}/api/inquiries"
       }
+    },
+    {
+      "name": "11. Consulta con status inválido (Debe dar 400 - A03)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/apartments?status=invalido&buildingId=abc"
+      }
+    },
+    {
+      "name": "12. Búsqueda con caracteres especiales segura (200 sin error SQL - A03)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/apartments?search=301'"
+      }
     }
   ]
 }

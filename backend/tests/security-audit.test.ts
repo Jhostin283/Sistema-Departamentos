@@ -87,4 +87,13 @@ describe('Verificación de Mitigaciones de Seguridad (PR 2 — Estado Endurecido
     expect(res.headers['ratelimit-limit']).toBeDefined();
     expect(res.headers['ratelimit-remaining']).toBeDefined();
   });
+
+  it('[MITIGADO-08] A03: Consultas con enum inválido o caracteres especiales no rompen SQL', async () => {
+    const badStatus = await request(app).get('/api/apartments?status=invalido&buildingId=abc');
+    expect(badStatus.status).toBe(400);
+
+    const safeSearch = await request(app).get("/api/apartments?search=301'");
+    expect(safeSearch.status).toBe(200);
+    expect(Array.isArray(safeSearch.body.data)).toBe(true);
+  });
 });
