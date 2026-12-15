@@ -1,0 +1,67 @@
+name: Infraestructura AWS (ECR + EKS 1.35)
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Acción sobre la infraestructura AWS"
+        required: true
+        type: choice
+        options:
+          - create-or-verify
+          - destroy-cluster
+        default: create-or-verify
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+  ECR_BACKEND_REPO: ${{ vars.ECR_BACKEND_REPO || 'inmogeo-backend' }}
+  ECR_FRONTEND_REPO: ${{ vars.ECR_FRONTEND_REPO || 'inmogeo-frontend' }}
+
+jobs:
+  infrastructure:
+    name: Provisionar o Destruir Infraestructura AWS
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Configurar credenciales de AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Instalar eksctl
+        run: |
+          curl --silent --location "https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_Linux_amd64.tar.gz" | tar xz -C /tmp
+          sudo mv /tmp/eksctl /usr/local/bin
+
+      - name: Crear repositorios ECR y clúster EKS (1.35 / c7i-flex.large)
+        if: inputs.action == 'create-or-verify'
+        env:
+          CLUSTER_NAME: ${{ secrets.EKS_CLUSTER_NAME }}
+        run: |
+          aws ecr describe-repositories --repository-names "$ECR_BACKEND_REPO" >/dev/null 2>&1 || aws ecr create-repository --repository-name "$ECR_BACKEND_REPO" --image-scanning-configuration scanOnPush=true
+          aws ecr describe-repositories --repository-names "$ECR_FRONTEND_REPO" >/dev/null 2>&1 || aws ecr create-repository --repository-name "$ECR_FRONTEND_REPO" --image-scanning-configuration scanOnPush=true
+
+          if ! aws eks describe-cluster --name "$CLUSTER_NAME" --region "$AWS_REGION" >/dev/null 2>&1; then
+            eksctl create cluster \
+              --name "$CLUSTER_NAME" \
+              --region "$AWS_REGION" \
+              --version 1.35 \
+              --nodegroup-name inmogeo-nodes \
+              --node-type c7i-flex.large \
+              --nodes 2 \
+              --nodes-min 1 \
+              --nodes-max 2 \
+              --managed
+          else
+            echo "Clúster $CLUSTER_NAME ya existe."
+          fi
+
+      - name: Destruir clúster EKS (ahorro de costos)
+        if: inputs.action == 'destroy-cluster'
+        env:
+          CLUSTER_NAME: ${{ secrets.EKS_CLUSTER_NAME }}
+        run: |
+          eksctl delete cluster --name "$CLUSTER_NAME" --region "$AWS_REGION" --wait

@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inmogeo-backend
+  namespace: inmogeo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: inmogeo-backend
+  template:
+    metadata:
+      labels:
+        app: inmogeo-backend
+    spec:
+      containers:
+        - name: backend
+          image: ECR_REGISTRY/ECR_BACKEND_REPO:IMAGE_TAG
+          ports:
+            - containerPort: 4000
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "250m"
+              memory: "256Mi"
+          env:
+            - name: PORT
+              value: "4000"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: inmogeo-secrets
+                  key: DATABASE_URL
+            - name: ADMIN_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: inmogeo-secrets
+                  key: ADMIN_API_KEY
+            - name: ADMIN_USER
+              value: admin
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: inmogeo-secrets
+                  key: ADMIN_PASSWORD
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: inmogeo-secrets
+                  key: JWT_SECRET
+            - name: ALLOWED_ORIGINS
+              value: "*"
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 4000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 4000
+            initialDelaySeconds: 20
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: inmogeo
+spec:
+  selector:
+    app: inmogeo-backend
+  ports:
+    - port: 4000
+      targetPort: 4000

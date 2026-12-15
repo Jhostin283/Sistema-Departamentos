@@ -1,0 +1,83 @@
+{
+  "project": "InmoGeo - Venta de Departamentos",
+  "version": "1.0.0",
+  "features": [
+    {
+      "id": "FEAT-01",
+      "name": "Mapa geográfico interactivo de edificios",
+      "module": "buildings",
+      "spec": "specs/buildings/geolocalizacion-mapa.md",
+      "depends_on": [],
+      "status": "passed",
+      "issue": "#1",
+      "pr": "PR-1",
+      "evidence": "harness/evidencia/feat-01-mapa-geografico.md"
+    },
+    {
+      "id": "FEAT-02",
+      "name": "Detalle de edificio y distribución por pisos",
+      "module": "buildings",
+      "spec": "specs/buildings/detalle-edificio.md",
+      "depends_on": ["FEAT-01"],
+      "status": "passed",
+      "issue": "#2",
+      "pr": "PR-1",
+      "evidence": "harness/evidencia/feat-02-detalle-edificio.md"
+    },
+    {
+      "id": "FEAT-03",
+      "name": "Catálogo detallado de departamentos por edificio",
+      "module": "apartments",
+      "spec": "specs/apartments/catalogo-unidades.md",
+      "depends_on": ["FEAT-02"],
+      "status": "passed",
+      "issue": "#3",
+      "pr": "PR-1",
+      "evidence": "harness/evidencia/feat-03-catalogo-departamentos.md"
+    },
+    {
+      "id": "FEAT-04",
+      "name": "Filtros y búsqueda combinada de departamentos",
+      "module": "apartments",
+      "spec": "specs/apartments/filtros-busqueda.md",
+      "depends_on": ["FEAT-03"],
+      "status": "passed",
+      "issue": "#4",
+      "pr": "PR-1",
+      "evidence": "harness/evidencia/feat-04-filtros-busqueda.md"
+    },
+    {
+      "id": "FEAT-05",
+      "name": "Registro de solicitudes de compra y reserva",
+      "module": "inquiries",
+      "spec": "specs/inquiries/solicitud-compra.md",
+      "depends_on": ["FEAT-03"],
+      "status": "passed",
+      "issue": "#5",
+      "pr": "PR-1",
+      "evidence": "harness/evidencia/feat-05-solicitud-compra.md"
+    },
+    {
+      "id": "FEAT-06",
+      "name": "Auditoría de seguridad OWASP y evidencias (PR 1)",
+      "module": "security",
+      "spec": "specs/security/auditoria-owasp.md",
+      "depends_on": ["FEAT-04", "FEAT-05"],
+      "status": "passed",
+      "issue": "#6",
+      "pr": "PR-1",
+      "evidence": "docs/security-audit-evidences.md"
+    },
+    {
+      "id": "FEAT-07",
+      "name": "Mitigaciones OWASP, Arquitectura Hexagonal y Docker PostgreSQL (PR 2)",
+      "module": "security",
+      "spec": "specs/security/mitigaciones-seguridad.md",
+      "depends_on": ["FEAT-06"],
+      "status": "passed",
+      "issue": "#7",
+      "pr": "PR-2",
+      "evidence": "docs/security-mitigations-report.md"
+    }
+  ]
+}

@@ -13,5 +13,16 @@ export default defineConfig({
   ],
   test: {
     environment: 'node',
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'cobertura'],
+      include: ['src/**/*.ts'],
+      exclude: [
+        'src/server.ts',
+        'src/domain/ports/**',
+        'src/domain/entities/Building.ts',
+        'src/domain/entities/RealEstate.ts',
+      ],
+    },
   },
 });

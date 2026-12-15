@@ -1,0 +1,122 @@
+{
+  "info": {
+    "name": "InmoGeo - Pruebas Funcionales y Seguridad OWASP",
+    "_postman_id": "a7b8c9d0-1122-4455-8899-inmogeo2026",
+    "description": "Colección para verificar endpoints funcionales y mitigaciones OWASP Top 10 de InmoGeo (http://localhost:4000).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000" },
+    { "key": "adminKey", "value": "inmogeo-admin-2026" }
+  ],
+  "item": [
+    {
+      "name": "1. Healthcheck y Cabeceras Helmet (A05)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/health"
+      }
+    },
+    {
+      "name": "2. Listar Edificios Tingo María",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/buildings"
+      }
+    },
+    {
+      "name": "3. Filtro Inválido minPrice=-5000 (Debe dar 400 - A03)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/apartments?minPrice=-5000"
+      }
+    },
+    {
+      "name": "4. ID Edificio Inválido /abc (Debe dar 400 - A03)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/buildings/abc"
+      }
+    },
+    {
+      "name": "5. Error 500 sin Stack Trace (A05)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/debug-error"
+      }
+    },
+    {
+      "name": "6. Listar Inquiries SIN X-Admin-Key (Debe dar 401 - A01)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/inquiries"
+      }
+    },
+    {
+      "name": "7. Listar Inquiries CON X-Admin-Key (200 + PII enmascarado - A01/A02)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "X-Admin-Key", "value": "{{adminKey}}" }
+        ],
+        "url": "{{baseUrl}}/api/inquiries"
+      }
+    },
+    {
+      "name": "8. Reserva en Unidad VENDIDA id=6 (Debe dar 409 - API6)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "Content-Type": "application/json", "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"apartmentId\": 6,\n  \"buyerName\": \"Prueba Seguridad\",\n  \"buyerEmail\": \"prueba@ejemplo.pe\",\n  \"buyerPhone\": \"+51 987654321\",\n  \"financingType\": \"contado\",\n  \"requestType\": \"visita\",\n  \"visitDate\": \"2026-12-20\"\n}"
+        },
+        "url": "{{baseUrl}}/api/inquiries"
+      }
+    },
+    {
+      "name": "9. Reserva con Email/Teléfono Inválido (Debe dar 400 - A03)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"apartmentId\": 1,\n  \"buyerName\": \"Prueba\",\n  \"buyerEmail\": \"correo-invalido\",\n  \"buyerPhone\": \"123\",\n  \"financingType\": \"contado\"\n}"
+        },
+        "url": "{{baseUrl}}/api/inquiries"
+      }
+    },
+    {
+      "name": "10. Reserva Válida de Visita (Debe dar 201)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"apartmentId\": 1,\n  \"buyerName\": \"Lucía Paredes\",\n  \"buyerEmail\": \"lucia@ejemplo.pe\",\n  \"buyerPhone\": \"+51 988111222\",\n  \"financingType\": \"credito_hipotecario\",\n  \"requestType\": \"visita\",\n  \"visitDate\": \"2026-12-22\",\n  \"visitTimeSlot\": \"11:00 - 13:00\"\n}"
+        },
+        "url": "{{baseUrl}}/api/inquiries"
+      }
+    },
+    {
+      "name": "11. Consulta con status inválido (Debe dar 400 - A03)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/apartments?status=invalido&buildingId=abc"
+      }
+    },
+    {
+      "name": "12. Búsqueda con caracteres especiales segura (200 sin error SQL - A03)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/apartments?search=301'"
+      }
+    }
+  ]
+}

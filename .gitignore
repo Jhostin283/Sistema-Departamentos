@@ -7,3 +7,6 @@ build/
 .env.local
 coverage/
 .DS_Store
+docs/CI-CD-AWS-KUBERNETES.md
+skills/
+*.tsbuildinfo

@@ -32,7 +32,7 @@ export function BuildingMap({ buildings, selectedBuildingId, onSelectBuilding }:
   const selected = buildings.find((b) => b.id === selectedBuildingId) ?? buildings[0];
   const center: [number, number] = selected
     ? [selected.latitude, selected.longitude]
-    : [-12.119, -77.028];
+    : [-9.2953, -76.0003];
 
   return (
     <div className="map-wrapper">
@@ -56,7 +56,7 @@ export function BuildingMap({ buildings, selectedBuildingId, onSelectBuilding }:
                 <p>{b.address}, {b.district}</p>
                 <p>Disponibles: <strong>{b.available_count ?? 0}</strong> de {b.total_units ?? 0}</p>
                 {b.min_price_usd && (
-                  <p>Desde: <strong>US$ {b.min_price_usd.toLocaleString('es-PE')}</strong></p>
+                  <p>Desde: <strong>S/ {b.min_price_usd.toLocaleString('es-PE')}</strong></p>
                 )}
                 <button
                   type="button"
