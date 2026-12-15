@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Building2,
   MapPin,
   BedDouble,
   Bath,
@@ -77,27 +76,59 @@ export default function App() {
       <header className="navbar">
         <div className="navbar-inner">
           <div className="brand">
-            <div className="brand-icon">
-              <Building2 size={24} />
+            <div className="brand-logo" aria-hidden="true">
+              <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="36" height="36" rx="10" fill="#0F2942" />
+                <path d="M9 27V13L16 9V27H9Z" fill="#14B8A6" />
+                <path d="M16 27V15L27 11V27H16Z" fill="#FFFFFF" fillOpacity="0.92" />
+                <rect x="19" y="16" width="2.5" height="2.5" rx="0.5" fill="#0F2942" />
+                <rect x="23" y="16" width="2.5" height="2.5" rx="0.5" fill="#0F2942" />
+                <rect x="19" y="20.5" width="2.5" height="2.5" rx="0.5" fill="#0F2942" />
+                <rect x="23" y="20.5" width="2.5" height="2.5" rx="0.5" fill="#0F2942" />
+                <circle cx="12.5" cy="14.5" r="2.2" fill="#FFFFFF" />
+              </svg>
             </div>
             <div>
-              <h1>InmoGeo Tingo María</h1>
-              <p>Portal inmobiliario georreferenciado • Huánuco, Perú</p>
+              <div className="brand-title-row">
+                <h1>InmoGeo</h1>
+                <span className="brand-tag">Tingo María</span>
+              </div>
+              <p>Proyectos inmobiliarios verificados • Huánuco, Perú</p>
             </div>
           </div>
 
+          <nav className="nav-zones" aria-label="Zonas de Tingo María">
+            {[
+              { label: 'Todas las zonas', value: '' },
+              { label: 'Rupa-Rupa', value: 'Rupa-Rupa (Tingo María)' },
+              { label: 'Castillo Grande', value: 'Castillo Grande' },
+              { label: 'Las Palmas', value: 'Mariano Dámaso Beraún' },
+            ].map((z) => (
+              <button
+                key={z.label}
+                type="button"
+                className={`nav-zone-btn ${districtFilter === z.value ? 'active' : ''}`}
+                onClick={() => setDistrictFilter(z.value)}
+              >
+                {z.label}
+              </button>
+            ))}
+          </nav>
+
           <div className="nav-stats">
-            <span className="nav-stat-pill">{buildings.length} Proyectos Activos</span>
-            <span className="nav-stat-pill accent">{totalAvailable} Unidades Disponibles</span>
+            <span className="nav-stat-pill">{buildings.length} Proyectos</span>
+            <span className="nav-stat-pill accent">{totalAvailable} Disponibles</span>
           </div>
         </div>
       </header>
 
       <section className="hero-search">
+        <div className="hero-bg-overlay" />
         <div className="hero-inner">
           <div className="hero-copy">
-            <h2>Encuentra tu departamento ideal en Tingo María</h2>
-            <p>Explora proyectos por ubicación real en el mapa, revisa la cartilla técnica de cada unidad y agenda tu visita o separación por días.</p>
+            <span className="hero-kicker">Venta directa de departamentos</span>
+            <h2>Encuentra tu próximo hogar en Tingo María</h2>
+            <p>Explora edificios con ubicación real en el mapa, recorre sus ambientes y agenda tu visita o separación por días.</p>
           </div>
 
           <div className="search-bar-card">
@@ -111,15 +142,8 @@ export default function App() {
               />
             </div>
 
-            <select value={districtFilter} onChange={(e) => setDistrictFilter(e.target.value)}>
-              <option value="">Todas las zonas</option>
-              <option value="Rupa-Rupa (Tingo María)">Rupa-Rupa (Tingo María)</option>
-              <option value="Castillo Grande">Castillo Grande</option>
-              <option value="Mariano Dámaso Beraún">Mariano Dámaso Beraún (Las Palmas)</option>
-            </select>
-
             <select value={bedroomsFilter} onChange={(e) => setBedroomsFilter(e.target.value)}>
-              <option value="">Dormitorios (todos)</option>
+              <option value="">Dormitorios</option>
               <option value="1">1+ dormitorios</option>
               <option value="2">2+ dormitorios</option>
               <option value="3">3+ dormitorios</option>
@@ -127,7 +151,7 @@ export default function App() {
             </select>
 
             <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-              <option value="">Todos los estados</option>
+              <option value="">Estado</option>
               <option value="disponible">Disponible</option>
               <option value="reservado">Reservado</option>
               <option value="vendido">Vendido</option>
@@ -141,6 +165,22 @@ export default function App() {
               value={maxPriceFilter}
               onChange={(e) => setMaxPriceFilter(e.target.value)}
             />
+
+            {(districtFilter || bedroomsFilter || statusFilter || maxPriceFilter || searchText) && (
+              <button
+                type="button"
+                className="btn-clear-filters"
+                onClick={() => {
+                  setDistrictFilter('');
+                  setBedroomsFilter('');
+                  setStatusFilter('');
+                  setMaxPriceFilter('');
+                  setSearchText('');
+                }}
+              >
+                Limpiar
+              </button>
+            )}
           </div>
         </div>
       </section>
