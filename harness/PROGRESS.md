@@ -1,0 +1,14 @@
+# Bitácora de Progreso (`harness/PROGRESS.md`)
+
+## 2026-12-15 — Sesión 1: Especificaciones, App Base y Auditoría (PR 1)
+- **Specs creadas:** Estructura modular en `specs/buildings/`, `specs/apartments/`, `specs/inquiries/` y `specs/security/`.
+- **Implementación:** Backend Express + TypeScript + SQLite, Frontend React + Vite + Leaflet, y contenedores Docker iniciales.
+- **Pruebas ejecutadas:** `vitest run` (5/5 pruebas funcionales + 7/7 pruebas de auditoría OWASP aprobadas) y `vite build` exitoso.
+- **Evidencia:** `docs/security-audit-evidences.md` en rama `pr-1-evidencias`.
+
+## 2026-12-15 — Sesión 2: Mitigaciones, Arquitectura Hexagonal, PostgreSQL Docker y Harness (PR 2)
+- **Arquitectura:** Refactorización a Arquitectura Hexagonal (`domain/`, `application/`, `infrastructure/`) cumpliendo principios SOLID.
+- **Base de Datos Dockerizada:** Servicio `db` (`postgres:16-alpine`) en `docker-compose.yml` con `healthcheck` y adaptador `SqlRealEstateRepository`.
+- **Mitigaciones OWASP:** Integración de `helmet`, CORS por lista blanca, validación estricta con `zod`, `express-rate-limit`, protección PII con `X-Admin-Key`, límite `16kb` y manejo centralizado de errores.
+- **Harness:** Creación de `harness/` (`WORKFLOW.md`, `features.json`, `TRACEABILITY.md`, `init.py`, `check.py`, `check_coverage.py`), `pruebas/BANCO-DE-PRUEBAS.md`, `skills/` y `.claude/agents/`.
+- **Pruebas ejecutadas:** `vitest run` (12/12 aprobadas) y `tsc -b && vite build` sin errores.
