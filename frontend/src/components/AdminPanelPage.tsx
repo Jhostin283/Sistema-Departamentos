@@ -145,14 +145,14 @@ export function AdminPanelPage({ onBack, onDataUpdated }: AdminPanelPageProps) {
 
             <form onSubmit={handleAccess} className="inquiry-form">
               <label>
-                Usuario corporativo
+                Correo o usuario corporativo
                 <input
                   type="text"
                   required
                   autoComplete="username"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Ej. admin"
+                  placeholder="Ej. ventas@inmogeo.pe o admin"
                 />
               </label>
 

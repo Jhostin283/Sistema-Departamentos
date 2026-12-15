@@ -1,1 +1,0 @@
-{"root":["./src/app.tsx","./src/main.tsx","./src/types.ts","./src/vite-env.d.ts","./src/components/apartmentcard.tsx","./src/components/apartmentdetailpage.tsx","./src/components/buildingmap.tsx","./src/components/navbar.tsx","./src/services/realestateapi.ts"],"version":"5.9.3"}

@@ -110,6 +110,7 @@ function logSecurityEvent(event: string, req: Request, detail?: string): void {
 
 export function createHttpApp(deps: HttpAppDependencies) {
   const app = express();
+  app.set('trust proxy', 1);
   app.disable('x-powered-by');
 
   app.use(
@@ -168,13 +169,21 @@ export function createHttpApp(deps: HttpAppDependencies) {
     message: { error: 'Límite de solicitudes de reserva alcanzado. Intente más tarde.' },
   });
 
+  const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 20,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Demasiados intentos de acceso. Intente nuevamente más tarde.' },
+  });
+
   app.use('/api', apiLimiter);
 
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({ status: 'ok', service: 'inmogeo-api', timestamp: new Date().toISOString() });
   });
 
-  app.post('/api/auth/login', inquiryLimiter, (req: Request, res: Response) => {
+  app.post('/api/auth/login', loginLimiter, (req: Request, res: Response) => {
     const parsed = loginBodySchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: 'Credenciales con formato inválido' });
@@ -182,10 +191,13 @@ export function createHttpApp(deps: HttpAppDependencies) {
     }
 
     const expectedUser = process.env.ADMIN_USER || 'admin';
+    const expectedEmail = process.env.ADMIN_EMAIL || 'ventas@inmogeo.pe';
     const expectedPass = process.env.ADMIN_PASSWORD || 'InmoGeo2026!';
     const jwtSecret = process.env.JWT_SECRET || 'inmogeo-jwt-secret-2026';
 
-    const userOk = safeCompareKeys(expectedUser, parsed.data.username);
+    const userOk =
+      safeCompareKeys(expectedUser, parsed.data.username) ||
+      safeCompareKeys(expectedEmail, parsed.data.username);
     const passOk = safeCompareKeys(expectedPass, parsed.data.password);
 
     if (!userOk || !passOk) {
