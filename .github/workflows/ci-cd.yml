@@ -83,7 +83,7 @@ jobs:
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Asegurar repositorios en Amazon ECR
+      - name: Verificar repositorios en Amazon ECR
         run: |
           aws ecr describe-repositories --repository-names "$ECR_BACKEND_REPO" >/dev/null 2>&1 || aws ecr create-repository --repository-name "$ECR_BACKEND_REPO" --image-scanning-configuration scanOnPush=true
           aws ecr describe-repositories --repository-names "$ECR_FRONTEND_REPO" >/dev/null 2>&1 || aws ecr create-repository --repository-name "$ECR_FRONTEND_REPO" --image-scanning-configuration scanOnPush=true
@@ -104,7 +104,7 @@ jobs:
   deploy-eks:
     name: 3. CD — Despliegue en Kubernetes (Amazon EKS)
     needs: build-ecr
-    timeout-minutes: 30
+    timeout-minutes: 10
     if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.deploy_to_eks == true)
     runs-on: ubuntu-latest
 
@@ -119,25 +119,10 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Asegurar clúster EKS (1.35 / c7i-flex.large) y configurar kubeconfig
+      - name: Conectar con clúster EKS existente
         env:
           CLUSTER_NAME: ${{ secrets.EKS_CLUSTER_NAME }}
         run: |
-          if ! aws eks describe-cluster --name "$CLUSTER_NAME" --region "$AWS_REGION" >/dev/null 2>&1; then
-            echo "Clúster $CLUSTER_NAME no encontrado. Creando clúster EKS con nodos c7i-flex.large..."
-            curl --silent --location "https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_Linux_amd64.tar.gz" | tar xz -C /tmp
-            sudo mv /tmp/eksctl /usr/local/bin
-            eksctl create cluster \
-              --name "$CLUSTER_NAME" \
-              --region "$AWS_REGION" \
-              --version 1.35 \
-              --nodegroup-name inmogeo-nodes \
-              --node-type c7i-flex.large \
-              --nodes 2 \
-              --nodes-min 1 \
-              --nodes-max 2 \
-              --managed
-          fi
           aws eks update-kubeconfig --region "$AWS_REGION" --name "$CLUSTER_NAME"
 
       - name: Desplegar manifiestos y secretos en Kubernetes

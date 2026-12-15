@@ -1,16 +1,23 @@
 # Guía de CI/CD Automatizado: AWS ECR + Kubernetes (EKS)
 
-El flujo definido en [.github/workflows/ci-cd.yml](../.github/workflows/ci-cd.yml) separa **pruebas (`ci`)**, **publicación de imágenes (`build-ecr`)** y **despliegue en Kubernetes (`deploy-eks`)**:
+La automatización se divide en **2 workflows independientes** siguiendo buenas prácticas de separación entre Infraestructura y Aplicación:
+
+### A. Workflow de Infraestructura ([infra-eks.yml](../.github/workflows/infra-eks.yml))
+Se ejecuta bajo demanda desde **Actions → Infraestructura AWS (ECR + EKS 1.35)**:
+- **`create-or-verify`:** Crea los repositorios en **Amazon ECR** y provisiona el clúster **Amazon EKS (`1.35`)** con nodos **`c7i-flex.large`** si aún no existen.
+- **`destroy-cluster`:** Elimina el clúster EKS cuando termines de probar para evitar costos innecesarios.
+
+### B. Workflow de Aplicación ([ci-cd.yml](../.github/workflows/ci-cd.yml))
+Separa **pruebas (`ci`)**, **publicación de imágenes (`build-ecr`)** y **despliegue en Kubernetes (`deploy-eks`)**:
 
 1. **Integración Continua (`ci`):** Corre en cada `push` y `pull_request` (`pr-*`, `developer`, `main`):
    - Valida el harness (`python harness/init.py` y `python harness/check.py`).
    - Ejecuta `vitest --coverage` y exige `> 80 %` de cobertura (`python harness/check_coverage.py`).
    - Compila `backend` (`tsc`) y `frontend` (`tsc -b && vite build`), y ejecuta `npm audit --omit=dev`.
 2. **Solo actualizar imágenes en AWS ECR (`build-ecr`):** Corre automáticamente al hacer `push` a `developer` (o manualmente con `workflow_dispatch` dejando `deploy_to_eks = false`):
-   - Crea (si no existen) los repositorios `inmogeo-backend` e `inmogeo-frontend` (`scanOnPush=true`), construye y sube las imágenes etiquetadas con `GITHUB_SHA` y `latest` **sin desplegar en EKS**.
+   - Construye y sube las imágenes etiquetadas con `GITHUB_SHA` y `latest` **sin desplegar en EKS**.
 3. **Despliegue Continuo en Kubernetes (`deploy-eks`):** Corre automáticamente al hacer `merge` / `push` a `main` (o con `workflow_dispatch` activando `deploy_to_eks = true`):
-   - Si el clúster `EKS_CLUSTER_NAME` aún no existe, el workflow lo crea automáticamente con `eksctl` (`--version 1.35`, `--node-type c7i-flex.large`, 2 nodos).
-   - Actualiza los secretos en Kubernetes (`inmogeo-secrets`) y despliega `k8s/postgres.yaml`, `k8s/backend.yaml` y `k8s/frontend.yaml` sobre **Amazon EKS**, verificando el `rollout status` (timeout `90s` por servicio).
+   - Se conecta al clúster EKS existente, actualiza `inmogeo-secrets` y despliega `k8s/postgres.yaml`, `k8s/backend.yaml` y `k8s/frontend.yaml` (timeout `90s` por servicio).
 
 ---
 
