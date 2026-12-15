@@ -84,10 +84,19 @@ export function createHttpApp(deps: HttpAppDependencies) {
         directives: {
           defaultSrc: ["'self'"],
           imgSrc: ["'self'", 'data:', 'https://*.tile.openstreetmap.org'],
+          frameAncestors: ["'self'"],
+          formAction: ["'self'"],
+          baseUri: ["'self'"],
         },
       },
     })
   );
+
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
 
   const allowedOrigins = (process.env.ALLOWED_ORIGINS || 'http://localhost:5173,http://localhost:80')
     .split(',')
@@ -216,6 +225,10 @@ export function createHttpApp(deps: HttpAppDependencies) {
 
   app.get('/api/debug-error', () => {
     throw new Error('Error interno simulado de base de datos');
+  });
+
+  app.use((_req: Request, res: Response) => {
+    res.status(404).json({ error: 'Recurso no encontrado' });
   });
 
   app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
