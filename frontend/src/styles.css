@@ -1319,3 +1319,38 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+.sidebar-quick-contact {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.sidebar-quick-contact .link-btn {
+  justify-content: center;
+}
+
+.sidebar-divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 0.9rem 0;
+}
+
+.sidebar-form-title {
+  margin: 0 0 0.25rem;
+  font-size: 0.98rem;
+  color: var(--navy);
+}
+
+.inline-success-banner {
+  background: var(--success-bg);
+  color: #14532d;
+  border: 1px solid #86efac;
+  padding: 0.55rem 0.7rem;
+  border-radius: 7px;
+  font-size: 0.82rem;
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+}

@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 import { Apartment, Building } from './types';
 import { BuildingMap } from './components/BuildingMap';
-import { InquiryModal } from './components/InquiryModal';
 import { ApartmentDetailPage } from './components/ApartmentDetailPage';
 
 export default function App() {
@@ -29,7 +28,6 @@ export default function App() {
   const [maxPriceFilter, setMaxPriceFilter] = useState('');
   const [searchText, setSearchText] = useState('');
   const [detailApartment, setDetailApartment] = useState<Apartment | null>(null);
-  const [bookingApartment, setBookingApartment] = useState<Apartment | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -237,7 +235,21 @@ export default function App() {
           apartment={detailApartment}
           building={buildings.find((b) => b.id === detailApartment.building_id) || activeBuilding}
           onBack={closeApartmentDetail}
-          onReserve={(apt) => setBookingApartment(apt)}
+          onBookingSuccess={(info) => {
+            const unit = detailApartment.unit_code;
+            loadBuildings();
+            loadApartments();
+            if (info.requestType === 'reserva_temporal') {
+              setDetailApartment((prev) => (prev ? { ...prev, status: 'reservado' } : prev));
+              setToastMessage(
+                `Reserva temporal #${info.id} confirmada para el Depto ${unit} por ${info.reservationDays} días desde el ${info.visitDate}.`
+              );
+            } else {
+              setToastMessage(
+                `Visita #${info.id} agendada para el Depto ${unit} el día ${info.visitDate}.`
+              );
+            }
+          }}
         />
       ) : (
         <main className="main-grid">
@@ -384,7 +396,7 @@ export default function App() {
                           type="button"
                           className="btn-primary"
                           disabled={apt.status === 'vendido'}
-                          onClick={() => setBookingApartment(apt)}
+                          onClick={() => openApartmentDetail(apt)}
                         >
                           <CalendarCheck size={15} />
                           {apt.status === 'vendido' ? 'Vendido' : 'Visitar / Reservar'}
@@ -398,28 +410,6 @@ export default function App() {
           </div>
         </section>
       </main>
-      )}
-
-      {bookingApartment && (
-        <InquiryModal
-          apartment={bookingApartment}
-          onClose={() => setBookingApartment(null)}
-          onSuccess={(info) => {
-            const unit = bookingApartment.unit_code;
-            setBookingApartment(null);
-            loadBuildings();
-            loadApartments();
-            if (info.requestType === 'reserva_temporal') {
-              setToastMessage(
-                `Reserva temporal #${info.id} confirmada para el Depto ${unit} por ${info.reservationDays} días desde el ${info.visitDate}.`
-              );
-            } else {
-              setToastMessage(
-                `Visita #${info.id} agendada para el Depto ${unit} el día ${info.visitDate}.`
-              );
-            }
-          }}
-        />
       )}
 
       <footer className="site-footer">

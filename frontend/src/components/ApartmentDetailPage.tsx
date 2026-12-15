@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, FormEvent } from 'react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import {
   ArrowLeft,
@@ -12,11 +12,13 @@ import {
   Sun,
   Package,
   Sparkles,
-  CalendarCheck,
   Camera,
   Phone,
   MessageCircle,
   ExternalLink,
+  Calendar,
+  Clock,
+  CheckCircle2,
 } from 'lucide-react';
 import { Apartment, Building } from '../types';
 
@@ -24,7 +26,12 @@ interface ApartmentDetailPageProps {
   apartment: Apartment;
   building: Building | null;
   onBack: () => void;
-  onReserve: (apartment: Apartment) => void;
+  onBookingSuccess: (info: {
+    id: number;
+    requestType: 'visita' | 'reserva_temporal';
+    visitDate: string;
+    reservationDays?: number | null;
+  }) => void;
 }
 
 const GALLERY_PHOTOS = [
@@ -41,9 +48,23 @@ export function ApartmentDetailPage({
   apartment,
   building,
   onBack,
-  onReserve,
+  onBookingSuccess,
 }: ApartmentDetailPageProps) {
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
+  const today = new Date().toISOString().slice(0, 10);
+  const [requestType, setRequestType] = useState<'visita' | 'reserva_temporal'>('visita');
+  const [visitDate, setVisitDate] = useState(today);
+  const [visitTimeSlot, setVisitTimeSlot] = useState('11:00 - 13:00');
+  const [reservationDays, setReservationDays] = useState(7);
+  const [buyerName, setBuyerName] = useState('');
+  const [buyerEmail, setBuyerEmail] = useState('');
+  const [buyerPhone, setBuyerPhone] = useState('');
+  const [financingType, setFinancingType] = useState('credito_hipotecario');
+  const [notes, setNotes] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmedMsg, setConfirmedMsg] = useState<string | null>(null);
+
   const pricePerM2 = Math.round(apartment.price_usd / apartment.area_total_m2);
   const activePhoto = GALLERY_PHOTOS[activePhotoIndex];
 
@@ -63,6 +84,57 @@ export function ApartmentDetailPage({
     ...(apartment.parking_spots > 0 ? [`${apartment.parking_spots} Cochera(s)`] : []),
     ...(apartment.has_storage ? ['Depósito en sótano'] : []),
   ];
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setSubmitting(true);
+    setError(null);
+    setConfirmedMsg(null);
+
+    try {
+      const res = await fetch('/api/inquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          apartmentId: apartment.id,
+          buyerName,
+          buyerEmail,
+          buyerPhone,
+          financingType,
+          requestType,
+          visitDate,
+          visitTimeSlot: requestType === 'visita' ? visitTimeSlot : null,
+          reservationDays: requestType === 'reserva_temporal' ? reservationDays : null,
+          notes,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || 'No se pudo registrar la solicitud');
+      }
+
+      const info = {
+        id: json.data.id as number,
+        requestType,
+        visitDate,
+        reservationDays: requestType === 'reserva_temporal' ? reservationDays : null,
+      };
+      setConfirmedMsg(
+        requestType === 'reserva_temporal'
+          ? `Reserva temporal #${info.id} confirmada por ${reservationDays} días desde el ${visitDate}.`
+          : `Visita #${info.id} agendada para el ${visitDate} (${visitTimeSlot}).`
+      );
+      setBuyerName('');
+      setBuyerEmail('');
+      setBuyerPhone('');
+      setNotes('');
+      onBookingSuccess(info);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error inesperado');
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   return (
     <main className="detail-page-shell">
@@ -243,32 +315,153 @@ export function ApartmentDetailPage({
               </div>
             </div>
 
-            <div className="sidebar-actions">
-              <button
-                type="button"
-                className="btn-primary full-width"
-                disabled={apartment.status === 'vendido'}
-                onClick={() => onReserve(apartment)}
-              >
-                <CalendarCheck size={16} />
-                {apartment.status === 'vendido' ? 'Unidad Vendida' : 'Agendar Visita / Reservar por Día'}
-              </button>
-
+            <div className="sidebar-quick-contact">
               <a
                 href={`https://wa.me/51962480120?text=${encodeURIComponent(
                   `Hola InmoGeo, me interesa el Depto ${apartment.unit_code} en ${buildingName} (${address}) - S/ ${apartment.price_usd.toLocaleString('es-PE')}.`
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-whatsapp link-btn full-width"
+                className="btn-whatsapp link-btn"
               >
-                <MessageCircle size={16} /> Consultar por WhatsApp
+                <MessageCircle size={15} /> WhatsApp
               </a>
-
-              <a href="tel:+51962480120" className="btn-secondary link-btn full-width">
-                <Phone size={16} /> Llamar: +51 962 480 120
+              <a href="tel:+51962480120" className="btn-secondary link-btn">
+                <Phone size={15} /> Llamar
               </a>
             </div>
+
+            <hr className="sidebar-divider" />
+
+            {apartment.status === 'vendido' ? (
+              <p className="error-banner">Esta unidad ya fue vendida y no admite visitas ni reservas.</p>
+            ) : (
+              <form onSubmit={handleSubmit} className="inquiry-form">
+                <h4 className="sidebar-form-title">Agendar Visita o Reservar</h4>
+
+                <div className="request-type-tabs">
+                  <button
+                    type="button"
+                    className={`tab-btn ${requestType === 'visita' ? 'active' : ''}`}
+                    onClick={() => setRequestType('visita')}
+                  >
+                    Visita por Día
+                  </button>
+                  <button
+                    type="button"
+                    className={`tab-btn ${requestType === 'reserva_temporal' ? 'active' : ''}`}
+                    disabled={apartment.status !== 'disponible'}
+                    onClick={() => setRequestType('reserva_temporal')}
+                  >
+                    Separación
+                  </button>
+                </div>
+
+                <div className="form-row-2">
+                  <label>
+                    <span><Calendar size={12} /> {requestType === 'visita' ? 'Día' : 'Inicio'}</span>
+                    <input
+                      type="date"
+                      required
+                      min={today}
+                      value={visitDate}
+                      onChange={(e) => setVisitDate(e.target.value)}
+                    />
+                  </label>
+
+                  {requestType === 'visita' ? (
+                    <label>
+                      <span><Clock size={12} /> Horario</span>
+                      <select value={visitTimeSlot} onChange={(e) => setVisitTimeSlot(e.target.value)}>
+                        <option value="09:00 - 11:00">09:00 - 11:00</option>
+                        <option value="11:00 - 13:00">11:00 - 13:00</option>
+                        <option value="15:00 - 17:00">15:00 - 17:00</option>
+                        <option value="17:00 - 19:00">17:00 - 19:00</option>
+                      </select>
+                    </label>
+                  ) : (
+                    <label>
+                      <span>Vigencia</span>
+                      <select
+                        value={reservationDays}
+                        onChange={(e) => setReservationDays(Number(e.target.value))}
+                      >
+                        <option value={3}>3 días</option>
+                        <option value={7}>7 días</option>
+                        <option value={15}>15 días</option>
+                      </select>
+                    </label>
+                  )}
+                </div>
+
+                <label>
+                  Nombre completo
+                  <input
+                    type="text"
+                    required
+                    value={buyerName}
+                    onChange={(e) => setBuyerName(e.target.value)}
+                    placeholder="Ej. María Fernanda López"
+                  />
+                </label>
+
+                <label>
+                  Correo electrónico
+                  <input
+                    type="email"
+                    required
+                    value={buyerEmail}
+                    onChange={(e) => setBuyerEmail(e.target.value)}
+                    placeholder="correo@ejemplo.com"
+                  />
+                </label>
+
+                <label>
+                  Teléfono / WhatsApp
+                  <input
+                    type="tel"
+                    required
+                    value={buyerPhone}
+                    onChange={(e) => setBuyerPhone(e.target.value)}
+                    placeholder="+51 999 888 777"
+                  />
+                </label>
+
+                <label>
+                  Financiamiento
+                  <select value={financingType} onChange={(e) => setFinancingType(e.target.value)}>
+                    <option value="credito_hipotecario">Crédito Hipotecario</option>
+                    <option value="contado">Pago al Contado</option>
+                    <option value="leasing">Leasing Inmobiliario</option>
+                  </select>
+                </label>
+
+                <label>
+                  Comentarios (opcional)
+                  <textarea
+                    rows={2}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Consultas sobre acabados o visita..."
+                  />
+                </label>
+
+                {error && <p className="error-banner">{error}</p>}
+                {confirmedMsg && (
+                  <p className="inline-success-banner">
+                    <CheckCircle2 size={15} /> {confirmedMsg}
+                  </p>
+                )}
+
+                <button type="submit" className="btn-primary full-width" disabled={submitting}>
+                  {submitting
+                    ? 'Registrando...'
+                    : requestType === 'reserva_temporal'
+                      ? `Confirmar Reserva (${reservationDays} días)`
+                      : 'Confirmar Visita'}
+                </button>
+              </form>
+            )}
           </section>
         </aside>
       </div>
