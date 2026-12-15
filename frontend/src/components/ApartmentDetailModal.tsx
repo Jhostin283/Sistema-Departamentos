@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   X,
   MapPin,
@@ -11,6 +12,7 @@ import {
   Package,
   Sparkles,
   CalendarCheck,
+  Camera,
 } from 'lucide-react';
 import { Apartment, Building } from '../types';
 
@@ -21,13 +23,33 @@ interface ApartmentDetailModalProps {
   onReserve: (apartment: Apartment) => void;
 }
 
+const GALLERY_PHOTOS = [
+  { id: 'living', label: 'Sala & Comedor', src: '/images/apt-living.jpg' },
+  { id: 'bedroom', label: 'Dormitorio Principal', src: '/images/apt-bedroom.jpg' },
+  { id: 'kitchen', label: 'Cocina Equipada', src: '/images/apt-kitchen.jpg' },
+  { id: 'exterior', label: 'Fachada y Entorno', src: '/images/building-exterior.jpg' },
+];
+
 export function ApartmentDetailModal({
   apartment,
   building,
   onClose,
   onReserve,
 }: ApartmentDetailModalProps) {
+  const [activePhotoIndex, setActivePhotoIndex] = useState(0);
   const pricePerM2 = Math.round(apartment.price_usd / apartment.area_total_m2);
+  const activePhoto = GALLERY_PHOTOS[activePhotoIndex];
+
+  const zones = [
+    'Sala - Comedor iluminada',
+    'Cocina equipada',
+    'Lavandería independiente',
+    `${apartment.bedrooms} Dormitorio(s)`,
+    `${apartment.bathrooms} Baño(s)`,
+    ...(apartment.has_balcony ? [`Balcón con vista ${apartment.view_type}`] : []),
+    ...(apartment.parking_spots > 0 ? [`${apartment.parking_spots} Cochera(s)`] : []),
+    ...(apartment.has_storage ? ['Depósito en sótano'] : []),
+  ];
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true">
@@ -48,6 +70,28 @@ export function ApartmentDetailModal({
           </button>
         </div>
 
+        <div className="gallery-container">
+          <div className="gallery-main">
+            <img src={activePhoto.src} alt={`${activePhoto.label} - Depto ${apartment.unit_code}`} />
+            <span className="gallery-caption">
+              <Camera size={13} /> {activePhoto.label} ({activePhotoIndex + 1}/{GALLERY_PHOTOS.length})
+            </span>
+          </div>
+          <div className="gallery-thumbs">
+            {GALLERY_PHOTOS.map((photo, idx) => (
+              <button
+                key={photo.id}
+                type="button"
+                className={`gallery-thumb ${idx === activePhotoIndex ? 'active' : ''}`}
+                onClick={() => setActivePhotoIndex(idx)}
+              >
+                <img src={photo.src} alt={photo.label} />
+                <span>{photo.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="detail-price-strip">
           <div>
             <span className="label-xs">Precio de venta</span>
@@ -60,6 +104,15 @@ export function ApartmentDetailModal({
           <div>
             <span className="label-xs">Mantenimiento aprox.</span>
             <div className="detail-metric">US$ {apartment.maintenance_fee_usd} / mes</div>
+          </div>
+        </div>
+
+        <div className="detail-section">
+          <h4>Ambientes y Zonas de la Unidad</h4>
+          <div className="amenities-list">
+            {zones.map((z) => (
+              <span key={z} className="zone-chip">{z}</span>
+            ))}
           </div>
         </div>
 
