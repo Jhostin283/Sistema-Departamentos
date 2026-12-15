@@ -17,7 +17,7 @@ import {
 import { Apartment, Building } from './types';
 import { BuildingMap } from './components/BuildingMap';
 import { InquiryModal } from './components/InquiryModal';
-import { ApartmentDetailModal } from './components/ApartmentDetailModal';
+import { ApartmentDetailPage } from './components/ApartmentDetailPage';
 
 export default function App() {
   const [buildings, setBuildings] = useState<Building[]>([]);
@@ -31,6 +31,32 @@ export default function App() {
   const [detailApartment, setDetailApartment] = useState<Apartment | null>(null);
   const [bookingApartment, setBookingApartment] = useState<Apartment | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const syncHash = () => {
+      const match = window.location.hash.match(/^#\/departamento\/(\d+)$/);
+      if (!match) {
+        setDetailApartment(null);
+      } else {
+        const targetId = Number(match[1]);
+        const found = apartments.find((a) => a.id === targetId);
+        if (found) setDetailApartment(found);
+      }
+    };
+    window.addEventListener('hashchange', syncHash);
+    return () => window.removeEventListener('hashchange', syncHash);
+  }, [apartments]);
+
+  const openApartmentDetail = (apt: Apartment) => {
+    setDetailApartment(apt);
+    window.location.hash = `/departamento/${apt.id}`;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const closeApartmentDetail = () => {
+    setDetailApartment(null);
+    window.location.hash = '';
+  };
 
   const loadBuildings = useCallback(() => {
     const params = new URLSearchParams();
@@ -206,7 +232,15 @@ export default function App() {
         </div>
       )}
 
-      <main className="main-grid">
+      {detailApartment ? (
+        <ApartmentDetailPage
+          apartment={detailApartment}
+          building={buildings.find((b) => b.id === detailApartment.building_id) || activeBuilding}
+          onBack={closeApartmentDetail}
+          onReserve={(apt) => setBookingApartment(apt)}
+        />
+      ) : (
+        <main className="main-grid">
         <aside className="left-column">
           <div className="panel">
             <div className="panel-header">
@@ -294,7 +328,7 @@ export default function App() {
                       <button
                         type="button"
                         className="apt-photo-btn"
-                        onClick={() => setDetailApartment(apt)}
+                        onClick={() => openApartmentDetail(apt)}
                       >
                         <img src={coverSrc} alt={`Depto ${apt.unit_code}`} />
                         <span className={`status-badge status-${apt.status} apt-photo-status`}>{apt.status}</span>
@@ -332,9 +366,9 @@ export default function App() {
                         <button
                           type="button"
                           className="btn-secondary"
-                          onClick={() => setDetailApartment(apt)}
+                          onClick={() => openApartmentDetail(apt)}
                         >
-                          <FileText size={15} /> Ver cartilla
+                          <FileText size={15} /> Ver detalle
                         </button>
                         <button
                           type="button"
@@ -354,17 +388,6 @@ export default function App() {
           </div>
         </section>
       </main>
-
-      {detailApartment && (
-        <ApartmentDetailModal
-          apartment={detailApartment}
-          building={activeBuilding}
-          onClose={() => setDetailApartment(null)}
-          onReserve={(apt) => {
-            setDetailApartment(null);
-            setBookingApartment(apt);
-          }}
-        />
       )}
 
       {bookingApartment && (
