@@ -21,6 +21,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { Apartment, Building } from '../types';
+import { submitInquiry } from '../services/realEstateApi';
 
 interface ApartmentDetailPageProps {
   apartment: Apartment;
@@ -92,33 +93,18 @@ export function ApartmentDetailPage({
     setConfirmedMsg(null);
 
     try {
-      const res = await fetch('/api/inquiries', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          apartmentId: apartment.id,
-          buyerName,
-          buyerEmail,
-          buyerPhone,
-          financingType,
-          requestType,
-          visitDate,
-          visitTimeSlot: requestType === 'visita' ? visitTimeSlot : null,
-          reservationDays: requestType === 'reserva_temporal' ? reservationDays : null,
-          notes,
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || 'No se pudo registrar la solicitud');
-      }
-
-      const info = {
-        id: json.data.id as number,
+      const info = await submitInquiry({
+        apartmentId: apartment.id,
+        buyerName,
+        buyerEmail,
+        buyerPhone,
+        financingType,
         requestType,
         visitDate,
+        visitTimeSlot: requestType === 'visita' ? visitTimeSlot : null,
         reservationDays: requestType === 'reserva_temporal' ? reservationDays : null,
-      };
+        notes,
+      });
       setConfirmedMsg(
         requestType === 'reserva_temporal'
           ? `Reserva temporal #${info.id} confirmada por ${reservationDays} días desde el ${visitDate}.`
