@@ -115,6 +115,40 @@ export function ApartmentDetailPage({
           </section>
 
           <section className="panel">
+            <div className="panel-header">
+              <div>
+                <h3>Ubicación Geográfica y Calle</h3>
+                <p className="muted small">
+                  <MapPin size={14} /> <strong>{address}</strong>, {district} — Tingo María ({lat.toFixed(4)}, {lng.toFixed(4)})
+                </p>
+              </div>
+              <a
+                href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="map-ext-link"
+              >
+                Ver mapa ampliado <ExternalLink size={13} />
+              </a>
+            </div>
+            <div className="map-wrapper map-wrapper-rect">
+              <MapContainer center={[lat, lng]} zoom={17} scrollWheelZoom={false} className="leaflet-map">
+                <TileLayer
+                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                />
+                <Marker position={[lat, lng]}>
+                  <Popup>
+                    <strong>{buildingName}</strong>
+                    <br />
+                    Depto {apartment.unit_code} — {address}
+                  </Popup>
+                </Marker>
+              </MapContainer>
+            </div>
+          </section>
+
+          <section className="panel">
             <h3>Ambientes y Zonas de la Unidad</h3>
             <div className="amenities-list" style={{ marginTop: '0.6rem', marginBottom: '1rem' }}>
               {zones.map((z) => (
@@ -234,38 +268,6 @@ export function ApartmentDetailPage({
               <a href="tel:+51962480120" className="btn-secondary link-btn full-width">
                 <Phone size={16} /> Llamar: +51 962 480 120
               </a>
-            </div>
-          </section>
-
-          <section className="panel">
-            <div className="panel-header">
-              <h3>Ubicación Geográfica</h3>
-              <a
-                href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="map-ext-link"
-              >
-                Abrir mapa <ExternalLink size={12} />
-              </a>
-            </div>
-            <p className="muted small" style={{ marginBottom: '0.6rem' }}>
-              <MapPin size={13} /> {address}, {district} ({lat.toFixed(4)}, {lng.toFixed(4)})
-            </p>
-            <div className="map-wrapper map-wrapper-sm">
-              <MapContainer center={[lat, lng]} zoom={15} scrollWheelZoom={false} className="leaflet-map">
-                <TileLayer
-                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                />
-                <Marker position={[lat, lng]}>
-                  <Popup>
-                    <strong>{buildingName}</strong>
-                    <br />
-                    Depto {apartment.unit_code} — {address}
-                  </Popup>
-                </Marker>
-              </MapContainer>
             </div>
           </section>
         </aside>
