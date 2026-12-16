@@ -7,7 +7,8 @@
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:4000" },
-    { "key": "adminKey", "value": "inmogeo-admin-2026" }
+    { "key": "adminKey", "value": "inmogeo-admin-2026" },
+    { "key": "jwtToken", "value": "" }
   ],
   "item": [
     {
@@ -116,6 +117,71 @@
       "request": {
         "method": "GET",
         "url": "{{baseUrl}}/api/apartments?search=301'"
+      }
+    },
+    {
+      "name": "13. Login Asesores con correo y JWT (200 + guarda jwtToken - A07)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json?.data?.token) { pm.collectionVariables.set('jwtToken', json.data.token); }"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"ventas@inmogeo.pe\",\n  \"password\": \"InmoGeo2026!\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "14. Listar Inquiries CON Bearer JWT (200 + PII enmascarado - A01/A07)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{jwtToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/inquiries"
+      }
+    },
+    {
+      "name": "15. Editar Depto SIN Token Admin (Debe dar 401 - A01)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"price_usd\": 355000\n}"
+        },
+        "url": "{{baseUrl}}/api/apartments/1"
+      }
+    },
+    {
+      "name": "16. Editar Depto CON Bearer JWT (200 OK - A01/A07)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{jwtToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"price_usd\": 355000,\n  \"status\": \"disponible\"\n}"
+        },
+        "url": "{{baseUrl}}/api/apartments/1"
       }
     }
   ]
